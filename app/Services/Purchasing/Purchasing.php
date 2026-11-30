@@ -145,7 +145,7 @@ class Purchasing
             throw ValidationException::withMessages(['choose' => __('purchasing.errors.choose_all')]);
         }
 
-        return DB::transaction(function () use ($pq, $by) {
+        return DB::transaction(function () use ($pq, $by, $mail) {
             $orders = [];
             foreach ($pq->lines->groupBy('chosen_company_id') as $companyId => $lines) {
                 // All of this supplier's prices in one foreign currency: the order is in that currency too.
