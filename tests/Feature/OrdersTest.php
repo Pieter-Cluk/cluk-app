@@ -182,7 +182,7 @@ class OrdersTest extends TestCase
         $this->assertSame('accepted', $request->fresh()->status);
 
         // Past its planned return date but not handed back: still running, not done.
-        $request->forceFill(['return_at' => now()->subDays(3)])->save();
+        $request->refresh()->forceFill(['return_at' => now()->subDays(3)])->save();
         $this->actingAs($this->am)->get('/sub-hire?tab=shc')->assertOk()->assertSee($request->code());
         $this->actingAs($this->am)->get('/sub-hire?tab=shc&f=done')->assertOk()->assertDontSee($request->code());
         $request->forceFill(['handed_back_at' => now()])->save();
