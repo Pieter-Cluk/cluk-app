@@ -63,6 +63,8 @@ return [
     'net_hint' => 'Services are net prices: no discount.',
     'net_project' => 'Not on services: these are net prices.',
     'net_doc' => '(not on services)',
+    'active' => 'Active',
+    'active_hint' => 'Drafts, sent, change asked, and accepted quotes whose job is not over yet.',
     'sub' => [
         'for_quote' => 'This is a price request for a quote. Type the partner\'s price here; you confirm it on the order once the customer accepts.',
         'to_quote' => 'To the quote',

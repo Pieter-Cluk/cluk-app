@@ -63,6 +63,8 @@ return [
     'net_hint' => 'Los servicios son precios netos: sin descuento.',
     'net_project' => 'No en los servicios: son precios netos.',
     'net_doc' => '(no en servicios)',
+    'active' => 'Activos',
+    'active_hint' => 'Borradores, enviados, cambio solicitado y presupuestos aceptados cuyo trabajo aún no ha terminado.',
     'sub' => [
         'for_quote' => 'Esta es una solicitud de precio para un presupuesto. Introduzca aquí el precio del socio; lo confirma en el pedido cuando el cliente acepte.',
         'to_quote' => 'Al presupuesto',

@@ -63,6 +63,8 @@ return [
     'net_hint' => 'Diensten zijn nettoprijzen: geen korting.',
     'net_project' => 'Niet op diensten: dat zijn nettoprijzen.',
     'net_doc' => '(niet op diensten)',
+    'active' => 'Actief',
+    'active_hint' => 'Concepten, verstuurd, wijziging gevraagd, en aanvaarde offertes waarvan de job nog niet voorbij is.',
     'sub' => [
         'for_quote' => 'Dit is een prijsaanvraag voor een offerte. Vul hier de prijs van de partner in; je bevestigt op het order zodra de klant aanvaardt.',
         'to_quote' => 'Naar de offerte',

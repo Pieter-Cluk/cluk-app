@@ -20,7 +20,7 @@
         <a @class(['tab', 'tab-on' => $tab === 'po']) href="{{ route('purchasing.index', ['tab' => 'po']) }}">{{ __('purchasing.tab_po', ['n' => $counts['po']]) }}</a>
     </nav>
     <nav class="chips mt">
-        @foreach ($tab === 'pq' ? ['', 'transport', 'reply', 'wait', 'closed'] : ['', 'run', 'invoice', 'closed'] as $f)<a @class(['chip', 'chip-on' => $filt === $f]) href="{{ route('purchasing.index', array_filter(['tab' => $tab, 'f' => $f])) }}">{{ __('purchasing.filters.'.($f ?: 'all')) }}</a>@endforeach
+        @foreach ($tab === 'pq' ? ['active', 'transport', 'reply', 'wait', 'closed', 'all'] : ['active', 'run', 'invoice', 'closed', 'all'] as $f)<a @class(['chip', 'chip-on' => $filt === $f]) href="{{ route('purchasing.index', array_filter(['tab' => $tab, 'f' => $f === 'active' ? null : $f])) }}">{{ __('purchasing.filters.'.$f) }}</a>@endforeach
     </nav>
     <section class="card card-flush mt">
         <table class="table">

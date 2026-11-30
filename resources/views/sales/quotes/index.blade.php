@@ -12,14 +12,15 @@
     @include('sales.quotes._kinds', ['kind' => 'rental'])
     <div class="filters">
         <nav class="chips">
-            <a href="{{ route('quotes.index', array_filter(['owner' => $owner])) }}" @class(['chip', 'chip-on' => ! $status])>{{ __('deals.all_modules') }}</a>
+            <a href="{{ route('quotes.index', array_filter(['owner' => $owner])) }}" @class(['chip', 'chip-on' => $status === 'active']) title="{{ __('quotes.active_hint') }}">{{ __('quotes.active') }}</a>
             @foreach (['draft', 'sent', 'change', 'accepted', 'declined'] as $s)
                 <a href="{{ route('quotes.index', array_filter(['status' => $s, 'owner' => $owner])) }}" @class(['chip', 'chip-on' => $status === $s])>{{ __('quotes.statuses.'.$s) }}</a>
             @endforeach
+            <a href="{{ route('quotes.index', array_filter(['status' => 'all', 'owner' => $owner])) }}" @class(['chip', 'chip-on' => $status === 'all'])>{{ __('deals.all_modules') }}</a>
         </nav>
         <nav class="chips">
-            <a href="{{ route('quotes.index', array_filter(['status' => $status])) }}" @class(['chip', 'chip-on' => $owner !== 'me'])>{{ __('deals.everyone') }}</a>
-            <a href="{{ route('quotes.index', array_filter(['status' => $status, 'owner' => 'me'])) }}" @class(['chip', 'chip-on' => $owner === 'me'])>{{ __('quotes.mine') }}</a>
+            <a href="{{ route('quotes.index', array_filter(['status' => $status === 'active' ? null : $status])) }}" @class(['chip', 'chip-on' => $owner !== 'me'])>{{ __('deals.everyone') }}</a>
+            <a href="{{ route('quotes.index', array_filter(['status' => $status === 'active' ? null : $status, 'owner' => 'me'])) }}" @class(['chip', 'chip-on' => $owner === 'me'])>{{ __('quotes.mine') }}</a>
         </nav>
     </div>
     <section class="card card-flush">

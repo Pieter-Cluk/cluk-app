@@ -20,9 +20,11 @@ class SubhireController extends Controller
     public function index(Request $request): View
     {
         $tab = $request->query('tab') === 'shc' ? 'shc' : 'shq';
-        $filter = in_array($request->query('f'), ['draft', 'sent', 'closed', 'running', 'done'], true) ? $request->query('f') : null;
+        $filter = in_array($request->query('f'), ['draft', 'sent', 'closed', 'running', 'done', 'all'], true) ? $request->query('f') : 'active';
         $rows = SubhireRequest::with(['supplier', 'order.company', 'quote.company', 'lines'])
             ->when($tab === 'shq', fn ($q) => $q->whereIn('status', ['draft', 'sent', 'not_available', 'cancelled']), fn ($q) => $q->where('status', 'accepted'))
+            // Active: requests still open, confirmed sub-hires until they are back.
+            ->when($filter === 'active', fn ($q) => $q->where(fn ($w) => $w->whereIn('status', ['draft', 'sent'])->orWhere(fn ($a) => $a->where('status', 'accepted')->where('return_at', '>=', now()->startOfDay()))))
             ->when($filter === 'draft', fn ($q) => $q->where('status', 'draft'))
             ->when($filter === 'sent', fn ($q) => $q->where('status', 'sent'))
             ->when($filter === 'closed', fn ($q) => $q->whereIn('status', ['not_available', 'cancelled']))

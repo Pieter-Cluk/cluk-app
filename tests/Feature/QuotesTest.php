@@ -97,6 +97,18 @@ class QuotesTest extends TestCase
         $this->assertSame(1, $quote->deal->activities()->count());
     }
 
+    public function test_the_quote_list_shows_active_quotes_first_and_all_last(): void
+    {
+        $open = $this->quote();
+        $old = $this->quote();
+        $old->forceFill(['status' => 'declined', 'title' => 'Old declined job'])->save();
+        $open->forceFill(['title' => 'Running draft job'])->save();
+        $page = $this->actingAs($this->sales)->get('/sales/quotes')->assertOk();
+        $page->assertSee('Running draft job')->assertDontSee('Old declined job')->assertSeeInOrder([__('quotes.active'), __('quotes.statuses.declined'), __('deals.all_modules')]);
+        $this->actingAs($this->sales)->get('/sales/quotes?status=all')->assertOk()->assertSee('Old declined job')->assertSee('Running draft job');
+        $this->actingAs($this->sales)->get('/sales/quotes?status=declined')->assertOk()->assertSee('Old declined job')->assertDontSee('Running draft job');
+    }
+
     public function test_service_items_are_net_prices(): void
     {
         $this->spiider();

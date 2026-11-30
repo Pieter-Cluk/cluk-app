@@ -19,6 +19,10 @@
             <a href="{{ route('subhire.index') }}" @class(['tab', 'tab-on' => $tab === 'shq'])>{{ __('orders.tab_shq') }}</a>
             <a href="{{ route('subhire.index', ['tab' => 'shc']) }}" @class(['tab', 'tab-on' => $tab === 'shc'])>{{ __('orders.tab_shc') }}</a>
         </nav>
+        <nav class="chips">
+            <a href="{{ route('subhire.index', array_filter(['tab' => $tab === 'shc' ? 'shc' : null])) }}" @class(['chip', 'chip-on' => $filter === 'active'])>{{ __('quotes.active') }}</a>
+            <a href="{{ route('subhire.index', array_filter(['tab' => $tab === 'shc' ? 'shc' : null, 'f' => 'all'])) }}" @class(['chip', 'chip-on' => $filter === 'all'])>{{ __('deals.all_modules') }}</a>
+        </nav>
     </div>
     <section class="card card-flush">
         <div class="table-wrap">

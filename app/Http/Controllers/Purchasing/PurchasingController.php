@@ -22,7 +22,7 @@ class PurchasingController extends Controller
     public function index(Request $request): View
     {
         $tab = $request->query('tab') === 'po' ? 'po' : 'pq';
-        $filt = (string) $request->query('f');
+        $filt = (string) ($request->query('f') ?: 'active'); // default: everything not closed; "all" is the last chip
         $pqs = PurchaseRequest::with(['suppliers', 'lines', 'salesQuote.company'])->latest('id')->limit(300)->get();
         $pos = PurchaseOrder::with(['supplier', 'lines', 'request.salesQuote.company'])->latest('id')->limit(300)->get();
         $pqState = fn (PurchaseRequest $r) => match (true) {
@@ -37,7 +37,8 @@ class PurchasingController extends Controller
             in_array($o->status, ['received', 'cancelled'], true) => 'closed',
             default => 'run',
         };
-        $rows = $tab === 'pq' ? $pqs->filter(fn ($r) => ! $filt || $pqState($r) === $filt) : $pos->filter(fn ($o) => ! $filt || $poState($o) === $filt);
+        $match = fn (string $state) => $filt === 'all' || ($filt === 'active' ? $state !== 'closed' : $state === $filt);
+        $rows = $tab === 'pq' ? $pqs->filter(fn ($r) => $match($pqState($r))) : $pos->filter(fn ($o) => $match($poState($o)));
 
         return view('purchasing.index', [
             'tab' => $tab, 'filt' => $filt, 'rows' => $rows->values(), 'pqState' => $pqState, 'poState' => $poState,

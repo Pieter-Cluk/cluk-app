@@ -31,6 +31,7 @@ return [
     'tab_pq' => 'Solicitudes (PQ) · :n',
     'tab_po' => 'Órdenes de compra (PO) · :n',
     'filters' => [
+        'active' => 'Activos',
         'transport' => 'Elegir transporte',
         'all' => 'Todos',
         'reply' => 'Respuestas recibidas',

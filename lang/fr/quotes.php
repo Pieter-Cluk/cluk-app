@@ -63,6 +63,8 @@ return [
     'net_hint' => 'Les services sont des prix nets : pas de remise.',
     'net_project' => 'Pas sur les services : ce sont des prix nets.',
     'net_doc' => '(hors services)',
+    'active' => 'Actifs',
+    'active_hint' => 'Brouillons, envoyés, modification demandée, et devis acceptés dont le job n\'est pas encore terminé.',
     'sub' => [
         'for_quote' => 'Ceci est une demande de prix pour un devis. Saisissez ici le prix du partenaire ; vous le confirmez sur la commande dès que le client accepte.',
         'to_quote' => 'Vers le devis',

@@ -30,10 +30,13 @@ class QuoteController extends Controller
 {
     public function index(Request $request): View
     {
-        $status = in_array($request->query('status'), ['draft', 'sent', 'accepted', 'declined', 'change'], true) ? $request->query('status') : null;
+        // Default "active": still open, or accepted and the job not over yet. "All" is the last chip.
+        $status = in_array($request->query('status'), ['draft', 'sent', 'accepted', 'declined', 'change', 'all'], true) ? $request->query('status') : 'active';
         $quotes = Quote::with(['company', 'contact', 'owner'])
             ->where('status', '!=', 'replaced')
-            ->when($status, fn ($q) => $q->where('status', $status))
+            ->when($status === 'active', fn ($q) => $q->where(fn ($w) => $w->whereIn('status', ['draft', 'sent', 'change'])
+                ->orWhere(fn ($a) => $a->where('status', 'accepted')->whereDate('out_until', '>=', today()))))
+            ->when(! in_array($status, ['active', 'all'], true), fn ($q) => $q->where('status', $status))
             ->when($request->query('owner') === 'me', fn ($q) => $q->where('owner_id', $request->user()->id))
             ->latest('updated_at')->paginate(40)->withQueryString();
 

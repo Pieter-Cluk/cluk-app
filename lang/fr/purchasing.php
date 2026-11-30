@@ -31,6 +31,7 @@ return [
     'tab_pq' => 'Demandes de prix (PQ) · :n',
     'tab_po' => 'Bons de commande (PO) · :n',
     'filters' => [
+        'active' => 'Actifs',
         'transport' => 'Choisir le transport',
         'all' => 'Tous',
         'reply' => 'Réponses reçues',
