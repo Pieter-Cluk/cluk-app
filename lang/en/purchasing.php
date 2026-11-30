@@ -182,4 +182,23 @@ return [
     'delivery_missing' => 'Choose who arranges the transport before this request goes out.',
     'delivery_missing_short' => 'Transport not chosen yet',
     'delivery_pick' => 'Choose…',
+    'register' => [
+        'title' => 'Already ordered? Register the order',
+        'hint' => 'Ordered by phone, mail or the supplier\'s web shop, or at a supplier that is not linked to the item? Register it here: the sale gets the purchase price and the delivery date, and you follow it up on the purchase order (goods in, invoice check).',
+        'no_suppliers' => 'No standard supplier is linked to these items, so nobody was asked.',
+        'choose' => 'Choose the supplier',
+        'ref' => 'Their order or confirmation number',
+        'ref_ph' => 'e.g. AB-2026-1187',
+        'price' => 'Purchase price / piece',
+        'sell' => 'We sell at',
+        'link' => 'Also link this supplier to these items, for next time',
+        'mail' => 'Email our purchase order to the supplier as well',
+        'go' => 'Register the order',
+        'done' => ':number registered and confirmed.',
+        'from_quote' => 'Already ordered? Register it',
+        'errors' => [
+            'price' => 'Fill in the purchase price of :name.',
+            'prices' => 'Fill in the purchase price of every line.',
+        ],
+    ],
 ];

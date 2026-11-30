@@ -135,6 +135,7 @@
                     <h2>{{ __('psales.purchasing') }}</h2>
                     @foreach ($q->requests as $r)
                         <div class="p-line"><a href="{{ route('purchasing.pq', $r) }}"><b>{{ $r->number }}</b></a><span class="muted">{{ __('purchasing.pq_status.'.$r->status) }}</span></div>
+                        @if (in_array($r->status, ['draft', 'sent'], true))<div class="p-line"><a class="small" href="{{ route('purchasing.pq', $r) }}#register">{{ __('purchasing.register.from_quote') }}</a></div>@endif
                         @foreach ($r->orders as $o)<div class="p-line"><a href="{{ route('purchasing.po', $o) }}">{{ $o->number }}</a><span class="muted">{{ __('purchasing.po_status.'.$o->status) }}</span></div>@endforeach
                     @endforeach
                     <p class="muted small">{{ __('psales.purchasing_hint') }}</p>

@@ -182,4 +182,23 @@ return [
     'delivery_missing' => 'Kies wie het transport regelt voor deze aanvraag vertrekt.',
     'delivery_missing_short' => 'Transport nog niet gekozen',
     'delivery_pick' => 'Kies…',
+    'register' => [
+        'title' => 'Al besteld? Registreer de bestelling',
+        'hint' => 'Besteld per telefoon, mail of in de webshop van de leverancier, of bij een leverancier die niet aan het item gekoppeld is? Registreer het hier: de verkoop krijgt de aankoopprijs en de leverdatum, en je volgt het op via de bestelbon (ontvangst, factuurcontrole).',
+        'no_suppliers' => 'Er is geen vaste leverancier gekoppeld aan deze items, dus niemand werd gevraagd.',
+        'choose' => 'Kies de leverancier',
+        'ref' => 'Hun order- of bevestigingsnummer',
+        'ref_ph' => 'bv. AB-2026-1187',
+        'price' => 'Aankoopprijs / stuk',
+        'sell' => 'Wij verkopen aan',
+        'link' => 'Koppel deze leverancier ook aan deze items, voor de volgende keer',
+        'mail' => 'Mail onze bestelbon ook naar de leverancier',
+        'go' => 'Bestelling registreren',
+        'done' => ':number geregistreerd en bevestigd.',
+        'from_quote' => 'Al besteld? Registreer het',
+        'errors' => [
+            'price' => 'Vul de aankoopprijs van :name in.',
+            'prices' => 'Vul de aankoopprijs van elke lijn in.',
+        ],
+    ],
 ];

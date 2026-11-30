@@ -182,4 +182,23 @@ return [
     'delivery_missing' => 'Elija quién organiza el transporte antes de enviar esta solicitud.',
     'delivery_missing_short' => 'Transporte aún no elegido',
     'delivery_pick' => 'Elegir…',
+    'register' => [
+        'title' => '¿Ya pedido? Registre el pedido',
+        'hint' => '¿Pedido por teléfono, e-mail o en la tienda online del proveedor, o a un proveedor que no está vinculado al artículo? Regístrelo aquí: la venta recibe el precio de compra y la fecha de entrega, y lo sigue en la orden de compra (recepción, control de factura).',
+        'no_suppliers' => 'No hay ningún proveedor habitual vinculado a estos artículos, así que no se preguntó a nadie.',
+        'choose' => 'Elija el proveedor',
+        'ref' => 'Su número de pedido o confirmación',
+        'ref_ph' => 'p. ej. AB-2026-1187',
+        'price' => 'Precio de compra / pieza',
+        'sell' => 'Vendemos a',
+        'link' => 'Vincular también este proveedor a estos artículos, para la próxima vez',
+        'mail' => 'Enviar también nuestra orden de compra al proveedor',
+        'go' => 'Registrar el pedido',
+        'done' => ':number registrado y confirmado.',
+        'from_quote' => '¿Ya pedido? Regístrelo',
+        'errors' => [
+            'price' => 'Indique el precio de compra de :name.',
+            'prices' => 'Indique el precio de compra de cada línea.',
+        ],
+    ],
 ];

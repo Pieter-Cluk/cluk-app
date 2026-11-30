@@ -138,7 +138,7 @@ class Purchasing
     }
 
     /** One purchase order per chosen supplier; the sales lines get the expected delivery date. */
-    public static function order(PurchaseRequest $pq, User $by): array
+    public static function order(PurchaseRequest $pq, User $by, bool $mail = true): array
     {
         $pq->load(['lines.replies', 'salesQuote']);
         if ($pq->lines->contains(fn ($l) => ! $l->chosen_company_id || ! $l->replies->firstWhere('company_id', $l->chosen_company_id)?->net_cents)) {
@@ -166,7 +166,7 @@ class Purchasing
                 }
                 $po->update(['total_cents' => $total]);
                 AuditLog::record('purchase.ordered', $po, ['supplier' => Company::find($companyId)?->name, 'total' => Pricing::eur($total)], $by);
-                $to = Orders::supplierEmail($po->supplier);
+                $to = $mail ? Orders::supplierEmail($po->supplier) : null;
                 if ($to) {
                     PurchaseMails::order($po->load(['lines', 'supplier']), $to, $by);
                 }
@@ -176,6 +176,42 @@ class Purchasing
             $pq->salesQuote?->recalculate();
 
             return $orders;
+        });
+    }
+
+    /**
+     * Ordered outside the app (by phone, mail or the supplier's web shop), at any supplier,
+     * also one that is not a standard supplier of the items: register it so the sale knows
+     * the purchase price and when it comes in. The order is confirmed straight away (their
+     * reference, delivery dates); goods-in and the invoice check go on as usual.
+     *
+     * @param  array<int, array{price: string|float, date?: ?string}>  $lines  request line id => values
+     */
+    public static function register(PurchaseRequest $pq, Company $supplier, array $lines, ?string $ref, string $delivery, bool $link, bool $mail, User $by): PurchaseOrder
+    {
+        $pq->load(['lines.item.suppliers']);
+
+        return DB::transaction(function () use ($pq, $supplier, $lines, $ref, $delivery, $link, $mail, $by) {
+            $pq->update(['delivery' => $delivery]);
+            $pq->suppliers()->syncWithoutDetaching([$supplier->id => ['replied_at' => now()]]);
+            foreach ($pq->lines as $l) {
+                $v = $lines[$l->id] ?? null;
+                if (! $v || ($v['price'] ?? '') === '' || $v['price'] === null) {
+                    throw ValidationException::withMessages(['lines' => __('purchasing.register.errors.price', ['name' => $l->name])]);
+                }
+                $net = (int) round((float) str_replace(',', '.', (string) $v['price']) * 100);
+                Reply::updateOrCreate(['purchase_request_line_id' => $l->id, 'company_id' => $supplier->id],
+                    ['net_cents' => $net, 'delivery_date' => ($v['date'] ?? null) ?: null, 'currency' => 'EUR', 'foreign_cents' => null, 'rate' => null, 'rate_date' => null]);
+                $l->update(['chosen_company_id' => $supplier->id]);
+                if ($link && $l->item && ! $l->item->suppliers->contains('id', $supplier->id)) {
+                    $l->item->suppliers()->attach($supplier->id, ['discount_bp' => $l->item->list_price_cents ? max(0, (int) round((1 - $net / $l->item->list_price_cents) * 10000)) : 0, 'preferred' => false]);
+                }
+            }
+            $po = self::order($pq->fresh(), $by, $mail)[0];
+            self::confirm($po->fresh('lines.quoteLine'), $ref, [], $by);
+            AuditLog::record('purchase.registered', $po, ['supplier' => $supplier->name, 'ref' => $ref, 'linked' => $link], $by);
+
+            return $po;
         });
     }
 

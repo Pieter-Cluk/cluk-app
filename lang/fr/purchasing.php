@@ -182,4 +182,23 @@ return [
     'delivery_missing' => 'Choisissez qui organise le transport avant l’envoi de cette demande.',
     'delivery_missing_short' => 'Transport pas encore choisi',
     'delivery_pick' => 'Choisir…',
+    'register' => [
+        'title' => 'Déjà commandé ? Enregistrez la commande',
+        'hint' => 'Commandé par téléphone, e-mail ou sur la boutique en ligne du fournisseur, ou chez un fournisseur non lié à l\'article ? Enregistrez-le ici : la vente reçoit le prix d\'achat et la date de livraison, et vous suivez le bon de commande (réception, contrôle de facture).',
+        'no_suppliers' => 'Aucun fournisseur habituel n\'est lié à ces articles, personne n\'a donc été sollicité.',
+        'choose' => 'Choisissez le fournisseur',
+        'ref' => 'Leur numéro de commande ou de confirmation',
+        'ref_ph' => 'p. ex. AB-2026-1187',
+        'price' => 'Prix d\'achat / pièce',
+        'sell' => 'Nous vendons à',
+        'link' => 'Lier aussi ce fournisseur à ces articles, pour la prochaine fois',
+        'mail' => 'Envoyer aussi notre bon de commande au fournisseur',
+        'go' => 'Enregistrer la commande',
+        'done' => ':number enregistré et confirmé.',
+        'from_quote' => 'Déjà commandé ? Enregistrez-le',
+        'errors' => [
+            'price' => 'Indiquez le prix d\'achat de :name.',
+            'prices' => 'Indiquez le prix d\'achat de chaque ligne.',
+        ],
+    ],
 ];

@@ -88,7 +88,10 @@ class PurchasingController extends Controller
     {
         $pq->load(['lines.item.suppliers', 'lines.replies', 'lines.quoteLine', 'suppliers', 'salesQuote.company', 'orders.supplier', 'createdBy']);
 
-        return view('purchasing.pq', ['pq' => $pq, 'canWork' => $request->user()->canUseModule('purchasing', 2), 'seeMargin' => $request->user()->hasRight('finance.see_margins')]);
+        $canWork = $request->user()->canUseModule('purchasing', 2);
+
+        return view('purchasing.pq', ['pq' => $pq, 'canWork' => $canWork, 'seeMargin' => $request->user()->hasRight('finance.see_margins'),
+            'allSuppliers' => $canWork && in_array($pq->status, ['draft', 'sent'], true) ? \App\Models\Company::active()->where('is_supplier', true)->orderBy('name')->get(['id', 'name']) : collect()]);
     }
 
     public function send(Request $request, PurchaseRequest $pq): RedirectResponse
@@ -120,6 +123,22 @@ class PurchasingController extends Controller
         }
 
         return back()->with('status', __('purchasing.saved'));
+    }
+
+    /** Ordered outside the app: register it at any supplier, with price, delivery date and their reference. */
+    public function register(Request $request, PurchaseRequest $pq): RedirectResponse
+    {
+        abort_unless(in_array($pq->status, ['draft', 'sent'], true), 409);
+        $d = $request->validate([
+            'supplier_id' => ['required', 'integer', Rule::exists('companies', 'id')->where('is_supplier', true)],
+            'their_ref' => ['nullable', 'string', 'max:60'],
+            'delivery' => ['required', Rule::in(PurchaseRequest::DELIVERY)],
+            'lines' => ['required', 'array'], 'lines.*.price' => ['required', 'numeric', 'min:0', 'max:1000000'], 'lines.*.date' => ['nullable', 'date'],
+        ], ['delivery.required' => __('purchasing.errors.delivery'), 'lines.*.price.required' => __('purchasing.register.errors.prices')]);
+        $po = Purchasing::register($pq, \App\Models\Company::findOrFail($d['supplier_id']), $d['lines'], $d['their_ref'] ?? null, $d['delivery'],
+            $request->boolean('link'), $request->boolean('mail'), $request->user());
+
+        return redirect()->route('purchasing.po', $po)->with('status', __('purchasing.register.done', ['number' => $po->number]));
     }
 
     public function cancel(Request $request, PurchaseRequest $pq): RedirectResponse

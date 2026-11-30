@@ -13,6 +13,7 @@
 
     <section class="card">
         <h2>{{ __('purchasing.suppliers') }}</h2>
+        @if ($pq->suppliers->isEmpty())<p class="flash">{{ __('purchasing.register.no_suppliers') }} @if ($open)<a href="#register">{{ __('purchasing.register.title') }}</a>@endif</p>@endif
         @foreach ($pq->suppliers as $s)
             <div class="p-line"><span><b>{{ $s->name }}</b><br><small class="muted">{{ $pq->lines->filter(fn ($l) => ! $l->item || $l->item->suppliers->contains('id', $s->id))->map(fn ($l) => $l->qty.' × '.$l->name)->implode(' · ') }}</small></span>
                 <span class="muted">{{ $s->pivot->replied_at ? __('purchasing.replied_on', ['date' => \Illuminate\Support\Carbon::parse($s->pivot->replied_at)->format('d/m H:i')]) : ($s->pivot->sent_at ? __('purchasing.sent_on', ['date' => \Illuminate\Support\Carbon::parse($s->pivot->sent_at)->format('d/m H:i')]) : __('purchasing.not_sent')) }}</span></div>
@@ -65,6 +66,41 @@
             <p class="muted small">{{ __('purchasing.order_hint') }}</p>
         @endif
     </form>
+
+    @if ($open)
+        @php($regSupplier = old('supplier_id', $pq->lines->first()?->item?->suppliers->first()?->id))
+        <form method="post" action="{{ route('purchasing.register', $pq) }}" class="card" id="register">@csrf
+            <h2>{{ __('purchasing.register.title') }}</h2>
+            <p class="muted small">{{ __('purchasing.register.hint') }}</p>
+            <div class="form-grid">
+                <label class="field"><span>{{ __('purchasing.cols.supplier') }}</span>
+                    <select name="supplier_id" data-pick required><option value="">{{ __('purchasing.register.choose') }}</option>@foreach ($allSuppliers as $s)<option value="{{ $s->id }}" @selected((int) $regSupplier === $s->id)>{{ $s->name }}</option>@endforeach</select>
+                    @error('supplier_id')<small class="error">{{ $message }}</small>@enderror
+                </label>
+                <label class="field"><span>{{ __('purchasing.register.ref') }}</span><input name="their_ref" maxlength="60" value="{{ old('their_ref') }}" placeholder="{{ __('purchasing.register.ref_ph') }}"></label>
+                <label class="field"><span>{{ __('purchasing.delivery') }}</span><select name="delivery" required>@unless ($pq->delivery)<option value="">{{ __('purchasing.delivery_pick') }}</option>@endunless @foreach (\App\Models\Purchasing\PurchaseRequest::DELIVERY as $o)<option value="{{ $o }}" @selected(old('delivery', $pq->delivery) === $o)>{{ __('purchasing.delivery_by.'.$o) }}</option>@endforeach</select>@error('delivery')<small class="error">{{ $message }}</small>@enderror</label>
+            </div>
+            <div class="table-wrap mt"><table class="table">
+                <thead><tr><th>{{ __('psales.cols.item') }}</th><th class="num">{{ __('psales.cols.qty') }}</th><th class="num">{{ __('purchasing.register.price') }}</th>@if ($seeMargin)<th class="num">{{ __('purchasing.register.sell') }}</th>@endif<th>{{ __($pq->delivery === 'cluk' ? 'purchasing.ready_at' : 'purchasing.delivery_us') }}</th></tr></thead>
+                <tbody>
+                    @foreach ($pq->lines as $l)
+                        @php($known = $l->replies->firstWhere('company_id', (int) $regSupplier))
+                        <tr>
+                            <td><b>{{ $l->name }}</b><br><small class="muted">{{ $l->item?->number }}</small></td>
+                            <td class="num">{{ $l->qty }}</td>
+                            <td class="num"><input type="number" step="0.01" min="0" name="lines[{{ $l->id }}][price]" value="{{ old('lines.'.$l->id.'.price', $known?->net_cents !== null ? number_format($known->net_cents / 100, 2, '.', '') : '') }}" class="w-sm" required aria-label="{{ __('purchasing.register.price') }}: {{ $l->name }}"></td>
+                            @if ($seeMargin)<td class="num nowrap">{{ $l->quoteLine ? $eur($l->quoteLine->unit_cents) : '—' }}</td>@endif
+                            <td><input type="date" name="lines[{{ $l->id }}][date]" value="{{ old('lines.'.$l->id.'.date', $known?->delivery_date?->toDateString()) }}" aria-label="{{ __('purchasing.delivery_us') }}: {{ $l->name }}"></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table></div>
+            @error('lines')<p class="flash flash-err">{{ $message }}</p>@enderror
+            <label class="check mt"><input type="checkbox" name="link" value="1" checked><span>{{ __('purchasing.register.link') }}</span></label>
+            <label class="check"><input type="checkbox" name="mail" value="1"><span>{{ __('purchasing.register.mail') }}</span></label>
+            <div class="mt"><button class="primary" type="submit">{{ __('purchasing.register.go') }}</button></div>
+        </form>
+    @endif
 
     @if ($pq->orders->isNotEmpty())
         <section class="card">

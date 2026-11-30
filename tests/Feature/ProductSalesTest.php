@@ -172,6 +172,46 @@ class ProductSalesTest extends TestCase
         $this->assertSame([0, 'delivered'], [$item->fresh()->stock_qty, $q->fresh()->status]);
     }
 
+    public function test_an_order_placed_outside_the_app_is_registered_at_any_supplier(): void
+    {
+        $admin = $this->as('admin');
+        // An item without any standard supplier, none in stock.
+        $this->actingAs($admin)->post('/sales-products', ['brand' => 'Demo', 'type' => 'TRUSS-3M', 'description' => 'Truss 3 m', 'category' => 'Rigging', 'unit' => 'piece', 'list_price' => '150', 'stock_qty' => 0])->assertRedirect();
+        $item = SalesItem::firstOrFail();
+        $customer = Company::create(['name' => 'Demo Theatre vzw', 'is_customer' => true, 'is_supplier' => false, 'vat_regime' => 'auto', 'language' => 'en']);
+        $this->actingAs($admin)->post('/sales/sales-quotes', ['company_id' => $customer->id, 'title' => 'Truss'])->assertRedirect();
+        $q = SalesQuote::firstOrFail();
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/lines', ['kind' => 'item', 'item_id' => $item->id, 'qty' => 4]);
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/send', ['to' => 'jo@theatre.example'])->assertSessionHasNoErrors();
+        auth('web')->logout();
+        $this->post('/sq/'.$q->fresh()->token.'/accept', ['name' => 'Jo Peeters', 'po_number' => 'PO-7', 'terms' => '1'])->assertRedirect();
+        $pq = PurchaseRequest::firstOrFail();
+        $pqLine = $pq->lines()->firstOrFail();
+        $this->assertSame(0, $pq->suppliers()->count(), 'nobody to ask');
+
+        $shop = $this->supplier('Demo Rigging Shop', 'shop@rigging.example');
+        $this->actingAs($admin)->get('/purchasing/requests/'.$pq->id)->assertOk()->assertSee(__('purchasing.register.no_suppliers'))->assertSee(__('purchasing.register.title'))->assertSee('Demo Rigging Shop');
+        $this->actingAs($admin)->get('/sales/sales-quotes/'.$q->id)->assertOk()->assertSee(__('purchasing.register.from_quote'));
+        $this->actingAs($admin)->post('/purchasing/requests/'.$pq->id.'/register', ['supplier_id' => $shop->id, 'delivery' => 'supplier', 'lines' => [$pqLine->id => ['price' => '']]])->assertSessionHasErrors();
+
+        $this->actingAs($admin)->post('/purchasing/requests/'.$pq->id.'/register', [
+            'supplier_id' => $shop->id, 'their_ref' => 'AB-2026-1187', 'delivery' => 'supplier', 'link' => '1',
+            'lines' => [$pqLine->id => ['price' => '96.50', 'date' => '2026-12-08']],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $po = PurchaseOrder::firstOrFail();
+        $this->assertSame([$shop->id, 'confirmed', 'AB-2026-1187', 38600], [$po->company_id, $po->status, $po->their_ref, $po->total_cents]);
+        $this->assertSame('ordered', $pq->fresh()->status);
+        $line = $q->lines()->firstOrFail();
+        $this->assertSame(9650, $line->cost_cents, 'the sale knows the purchase price');
+        $this->assertSame('2026-12-09', $line->delivery_date->toDateString(), 'and when it comes in (+1 working day)');
+        $this->assertTrue($item->fresh()->suppliers->contains('id', $shop->id), 'linked for next time');
+        Notification::assertNotSentTo(new AnonymousNotifiable, Confirmation::class, fn ($n, $c, $to) => $to->routes['mail'] === 'shop@rigging.example');
+
+        // Goods in as usual.
+        $this->actingAs($admin)->post('/purchasing/orders/'.$po->id.'/receive', ['qty' => [$po->lines()->value('id') => 4]])->assertSessionHasNoErrors();
+        $this->assertSame('received', $po->fresh()->status);
+    }
+
     public function test_supplier_prices_before_the_customer_accepts(): void
     {
         $admin = $this->as('admin');

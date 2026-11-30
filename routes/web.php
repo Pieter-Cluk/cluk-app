@@ -796,6 +796,7 @@ Route::middleware('auth:web')->group(function () {
             Route::post('/requests/{pq}/send', [PurchasingController::class, 'send'])->whereNumber('pq')->name('purchasing.send');
             Route::post('/requests/{pq}/replies', [PurchasingController::class, 'replies'])->whereNumber('pq')->name('purchasing.replies');
             Route::post('/requests/{pq}/cancel', [PurchasingController::class, 'cancel'])->whereNumber('pq')->name('purchasing.cancel');
+            Route::post('/requests/{pq}/register', [PurchasingController::class, 'register'])->whereNumber('pq')->name('purchasing.register');
             Route::post('/orders/{po}/confirm', [PurchasingController::class, 'confirm'])->whereNumber('po')->name('purchasing.confirm');
             Route::post('/orders/{po}/receive', [PurchasingController::class, 'receive'])->whereNumber('po')->name('purchasing.receive');
             Route::post('/orders/{po}/invoice', [PurchasingController::class, 'invoice'])->whereNumber('po')->name('purchasing.invoice');
