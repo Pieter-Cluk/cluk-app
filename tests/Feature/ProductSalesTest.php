@@ -207,9 +207,15 @@ class ProductSalesTest extends TestCase
         $this->assertTrue($item->fresh()->suppliers->contains('id', $shop->id), 'linked for next time');
         Notification::assertNotSentTo(new AnonymousNotifiable, Confirmation::class, fn ($n, $c, $to) => $to->routes['mail'] === 'shop@rigging.example');
 
-        // Goods in as usual.
+        // Ordered but not in yet: still active, not closed.
+        $this->actingAs($admin)->get('/purchasing')->assertOk()->assertSee($pq->number)->assertSee(__('purchasing.pq_states.ordered'));
+        $this->actingAs($admin)->get('/purchasing?f=closed')->assertOk()->assertDontSee($pq->number);
+
+        // Goods in as usual: then the whole process is done.
         $this->actingAs($admin)->post('/purchasing/orders/'.$po->id.'/receive', ['qty' => [$po->lines()->value('id') => 4]])->assertSessionHasNoErrors();
         $this->assertSame('received', $po->fresh()->status);
+        $this->actingAs($admin)->get('/purchasing')->assertOk()->assertDontSee($pq->number);
+        $this->actingAs($admin)->get('/purchasing?f=closed')->assertOk()->assertSee($pq->number);
     }
 
     public function test_a_purchase_is_registered_from_the_sales_quote_for_typed_products(): void

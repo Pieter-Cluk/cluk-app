@@ -31,6 +31,7 @@ return [
     'tab_pq' => 'Prijsaanvragen (PQ) · :n',
     'tab_po' => 'Aankooporders (PO) · :n',
     'filters' => [
+        'ordered' => 'Besteld',
         'active' => 'Actief',
         'transport' => 'Transport kiezen',
         'all' => 'Alle',
@@ -61,6 +62,7 @@ return [
     'needed' => 'nodig ± :date',
     'late' => 'Te laat',
     'pq_states' => [
+        'ordered' => 'Besteld · onderweg',
         'transport' => 'Transport kiezen',
         'reply' => 'Antwoorden binnen · kiezen',
         'wait' => 'Wacht op antwoorden',

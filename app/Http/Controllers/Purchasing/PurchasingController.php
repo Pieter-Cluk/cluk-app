@@ -23,15 +23,19 @@ class PurchasingController extends Controller
     {
         $tab = $request->query('tab') === 'po' ? 'po' : 'pq';
         $filt = (string) ($request->query('f') ?: 'active'); // default: everything not closed; "all" is the last chip
-        $pqs = PurchaseRequest::with(['suppliers', 'lines', 'salesQuote.company'])->latest('id')->limit(300)->get();
+        $pqs = PurchaseRequest::with(['suppliers', 'lines', 'salesQuote.company', 'orders'])->latest('id')->limit(300)->get();
         $pos = PurchaseOrder::with(['supplier', 'lines', 'request.salesQuote.company'])->latest('id')->limit(300)->get();
+        // A request is closed when cancelled, or when everything ordered from it has come in.
         $pqState = fn (PurchaseRequest $r) => match (true) {
-            in_array($r->status, ['ordered', 'cancelled'], true) => 'closed',
+            $r->status === 'cancelled' => 'closed',
+            $r->status === 'ordered' && $r->orders->contains(fn ($o) => ! in_array($o->status, ['received', 'cancelled'], true) || $o->invoiceDiffers()) => 'ordered',
+            $r->status === 'ordered' => 'closed',
             $r->status === 'draft' && ! $r->delivery => 'transport',
             $r->status === 'sent' && $r->repliedCount() >= max(1, $r->suppliers->count()) => 'reply',
             $r->status === 'sent' && $r->repliedCount() > 0 => 'reply',
             default => 'wait',
         };
+        // Closed only when the whole process is done: delivered (or cancelled) and the invoice in line.
         $poState = fn (PurchaseOrder $o) => match (true) {
             $o->invoiceDiffers() => 'invoice',
             in_array($o->status, ['received', 'cancelled'], true) => 'closed',

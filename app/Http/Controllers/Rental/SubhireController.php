@@ -24,17 +24,18 @@ class SubhireController extends Controller
         $rows = SubhireRequest::with(['supplier', 'order.company', 'quote.company', 'lines'])
             ->when($tab === 'shq', fn ($q) => $q->whereIn('status', ['draft', 'sent', 'not_available', 'cancelled']), fn ($q) => $q->where('status', 'accepted'))
             // Active: requests still open, confirmed sub-hires until they are back.
-            ->when($filter === 'active', fn ($q) => $q->where(fn ($w) => $w->whereIn('status', ['draft', 'sent'])->orWhere(fn ($a) => $a->where('status', 'accepted')->where('return_at', '>=', now()->startOfDay()))))
+            ->when($filter === 'active', fn ($q) => $q->where(fn ($w) => $w->whereIn('status', ['draft', 'sent'])->orWhere(fn ($a) => $a->where('status', 'accepted')->whereNull('handed_back_at'))))
             ->when($filter === 'draft', fn ($q) => $q->where('status', 'draft'))
             ->when($filter === 'sent', fn ($q) => $q->where('status', 'sent'))
             ->when($filter === 'closed', fn ($q) => $q->whereIn('status', ['not_available', 'cancelled']))
-            ->when($filter === 'running', fn ($q) => $q->where('return_at', '>=', now()))
-            ->when($filter === 'done', fn ($q) => $q->where('return_at', '<', now()))
+            // Running until it is really handed back to the partner, whatever the planned return date.
+            ->when($filter === 'running', fn ($q) => $q->whereNull('handed_back_at'))
+            ->when($filter === 'done', fn ($q) => $q->whereNotNull('handed_back_at'))
             ->latest('updated_at')->paginate(40)->withQueryString();
         $counts = [
             'draft' => SubhireRequest::where('status', 'draft')->count(),
             'sent' => SubhireRequest::where('status', 'sent')->count(),
-            'running' => SubhireRequest::where('status', 'accepted')->where('return_at', '>=', now())->count(),
+            'running' => SubhireRequest::where('status', 'accepted')->whereNull('handed_back_at')->count(),
         ];
 
         return view('rental.subhire.index', compact('rows', 'tab', 'filter', 'counts'));

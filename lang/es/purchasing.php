@@ -31,6 +31,7 @@ return [
     'tab_pq' => 'Solicitudes (PQ) · :n',
     'tab_po' => 'Órdenes de compra (PO) · :n',
     'filters' => [
+        'ordered' => 'Pedido',
         'active' => 'Activos',
         'transport' => 'Elegir transporte',
         'all' => 'Todos',
@@ -61,6 +62,7 @@ return [
     'needed' => 'necesario ± :date',
     'late' => 'Con retraso',
     'pq_states' => [
+        'ordered' => 'Pedido · en camino',
         'transport' => 'Elegir transporte',
         'reply' => 'Respuestas · elegir',
         'wait' => 'Esperando respuestas',

@@ -180,6 +180,14 @@ class OrdersTest extends TestCase
         $this->assertFalse($request->forQuote());
         $this->actingAs($this->am)->post('/sub-hire/'.$request->id.'/accept')->assertSessionHasNoErrors();
         $this->assertSame('accepted', $request->fresh()->status);
+
+        // Past its planned return date but not handed back: still running, not done.
+        $request->forceFill(['return_at' => now()->subDays(3)])->save();
+        $this->actingAs($this->am)->get('/sub-hire?tab=shc')->assertOk()->assertSee($request->code());
+        $this->actingAs($this->am)->get('/sub-hire?tab=shc&f=done')->assertOk()->assertDontSee($request->code());
+        $request->forceFill(['handed_back_at' => now()])->save();
+        $this->actingAs($this->am)->get('/sub-hire?tab=shc')->assertOk()->assertDontSee($request->code());
+        $this->actingAs($this->am)->get('/sub-hire?tab=shc&f=done')->assertOk()->assertSee($request->code());
     }
 
     public function test_quick_change_from_the_item_card_back_and_out_without_scanning(): void
