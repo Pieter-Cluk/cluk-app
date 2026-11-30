@@ -58,7 +58,7 @@ class SalesQuoteController extends Controller
 
     public function show(Request $request, SalesQuote $quote): View
     {
-        $quote->load(['lines.item.suppliers', 'company.contacts', 'contact', 'owner', 'approvedBy', 'requests.orders']);
+        $quote->load(['lines.item.suppliers', 'company.contacts', 'contact', 'owner', 'approvedBy', 'requests.orders.lines']);
         $u = $request->user();
 
         return view('psales.show', [
@@ -66,6 +66,9 @@ class SalesQuoteController extends Controller
             'canWork' => $u->canUseModule('sales', 2), 'canApprove' => $u->hasRight('sales.approve_low_margin'),
             'items' => SalesItem::where('active', true)->orderBy('brand')->orderBy('type')->get(['id', 'number', 'brand', 'type', 'manufacturer_code', 'list_price_cents', 'stock_qty']),
             'activity' => AuditLog::with('actor')->where('subject_type', $quote->getMorphClass())->where('subject_id', $quote->id)->latest('id')->limit(20)->get(),
+            'canBuy' => ($u->canUseModule('sales', 2) || $u->canUseModule('purchasing', 2)) && in_array($quote->status, ['sent', 'accepted', 'confirmed', 'delivered'], true),
+            'buyable' => $this->buyable($quote),
+            'suppliers' => \App\Models\Company::active()->where('is_supplier', true)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -206,6 +209,43 @@ class SalesQuoteController extends Controller
 
         return $pq ? redirect()->route('purchasing.pq', $pq)->with('status', __('psales.early_sent', ['number' => $pq->number]))
             : back()->with('status', __('psales.early_in_stock'));
+    }
+
+    /** Bought outside the app (also products typed as free lines): register the purchase on the quote. */
+    public function registerPurchase(Request $request, SalesQuote $quote): RedirectResponse
+    {
+        abort_unless($request->user()->canUseModule('sales', 2) || $request->user()->canUseModule('purchasing', 2), 403);
+        abort_unless(in_array($quote->status, ['sent', 'accepted', 'confirmed', 'delivered'], true), 409);
+        $d = $request->validate([
+            'supplier_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('companies', 'id')->where('is_supplier', true)],
+            'their_ref' => ['nullable', 'string', 'max:60'],
+            'delivery' => ['required', \Illuminate\Validation\Rule::in(\App\Models\Purchasing\PurchaseRequest::DELIVERY)],
+            'buy' => ['required', 'array'], 'buy.*' => ['integer'],
+            'lines' => ['array'], 'lines.*.qty' => ['nullable', 'integer', 'min:1', 'max:100000'], 'lines.*.price' => ['nullable', 'numeric', 'min:0', 'max:1000000'], 'lines.*.date' => ['nullable', 'date'],
+        ], ['buy.required' => __('purchasing.register.errors.none'), 'delivery.required' => __('purchasing.errors.delivery')]);
+        $chosen = [];
+        foreach ($d['buy'] as $id) {
+            $v = $d['lines'][$id] ?? [];
+            if (($v['price'] ?? null) === null || $v['price'] === '') {
+                return back()->withInput()->withErrors(['lines' => __('purchasing.register.errors.prices')]);
+            }
+            $chosen[(int) $id] = ['qty' => $v['qty'] ?? 1, 'price' => $v['price'], 'date' => $v['date'] ?? null];
+        }
+        $buyable = $this->buyable($quote)->keys()->all();
+        $chosen = array_intersect_key($chosen, array_flip($buyable));
+        $po = \App\Services\Purchasing\Purchasing::registerFromQuote($quote, \App\Models\Company::findOrFail($d['supplier_id']), $chosen, $d['their_ref'] ?? null,
+            $d['delivery'], $request->boolean('link'), $request->boolean('mail'), $request->user());
+
+        return redirect()->to(route('psales.show', $quote).'#purchases')->with('status', __('purchasing.register.done', ['number' => $po->number]));
+    }
+
+    /** Lines that can still be bought: products (catalogue or typed), no labour, not on a purchase order yet. */
+    private function buyable(SalesQuote $quote)
+    {
+        $ordered = \App\Models\Purchasing\PurchaseOrderLine::whereIn('sales_quote_line_id', $quote->lines->pluck('id'))
+            ->whereHas('order', fn ($q) => $q->where('status', '!=', 'cancelled'))->pluck('sales_quote_line_id')->all();
+
+        return $quote->lines->filter(fn ($l) => in_array($l->kind, ['item', 'charge'], true) && ! $l->heading && ! $l->labour_type_id && ! in_array($l->id, $ordered, true))->keyBy('id');
     }
 
     /** Accepted, but the invoice goes to another company: no new quote, the yes and the prices stay. */

@@ -183,6 +183,13 @@ return [
     'delivery_missing_short' => 'Transport nog niet gekozen',
     'delivery_pick' => 'Kies…',
     'register' => [
+        'title_quote' => 'Aankoop registreren',
+        'to_buy' => ':n lijn te kopen|:n lijnen te kopen',
+        'hint_quote' => 'Gekocht bij een leverancier per telefoon, mail of webshop? Vink de lijnen aan, vul de aankoopprijs in en wanneer het binnenkomt. De offerte krijgt de echte kost en marge, en je volgt de levering op via de bestelbon (ontvangst, factuurcontrole). Werkt ook voor producten die als vrije lijn getypt zijn.',
+        'free_line' => 'Getypt op de offerte (niet in de catalogus)',
+        'more' => 'Bij meer dan één leverancier gekocht? Registreer per leverancier: lijnen die al besteld zijn verdwijnen uit deze lijst.',
+        'note' => 'Geregistreerd vanuit :quote',
+        'expected' => 'verwacht :date',
         'title' => 'Al besteld? Registreer de bestelling',
         'hint' => 'Besteld per telefoon, mail of in de webshop van de leverancier, of bij een leverancier die niet aan het item gekoppeld is? Registreer het hier: de verkoop krijgt de aankoopprijs en de leverdatum, en je volgt het op via de bestelbon (ontvangst, factuurcontrole).',
         'no_suppliers' => 'Er is geen vaste leverancier gekoppeld aan deze items, dus niemand werd gevraagd.',
@@ -197,6 +204,7 @@ return [
         'done' => ':number geregistreerd en bevestigd.',
         'from_quote' => 'Al besteld? Registreer het',
         'errors' => [
+            'none' => 'Vink minstens één lijn aan.',
             'price' => 'Vul de aankoopprijs van :name in.',
             'prices' => 'Vul de aankoopprijs van elke lijn in.',
         ],

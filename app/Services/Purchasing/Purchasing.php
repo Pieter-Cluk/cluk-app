@@ -215,6 +215,32 @@ class Purchasing
         });
     }
 
+    /**
+     * Straight from the sales quote: lines bought at one supplier, also free lines (products
+     * typed on the quote, not in the catalogue). A request is made for the record, then registered.
+     *
+     * @param  array<int, array{qty: int|string, price: string|float, date?: ?string}>  $lines  sales quote line id => values
+     */
+    public static function registerFromQuote(SalesQuote $quote, Company $supplier, array $lines, ?string $ref, string $delivery, bool $link, bool $mail, User $by): PurchaseOrder
+    {
+        return DB::transaction(function () use ($quote, $supplier, $lines, $ref, $delivery, $link, $mail, $by) {
+            $pq = PurchaseRequest::create(['number' => PurchaseRequest::nextNumber('PQ'), 'status' => 'draft', 'sales_quote_id' => $quote->id,
+                'note' => __('purchasing.register.note', ['quote' => $quote->number]), 'created_by_id' => $by->id, 'delivery' => $delivery]);
+            $values = [];
+            foreach ($quote->lines()->with('item')->whereIn('id', array_keys($lines))->get() as $ql) {
+                $v = $lines[$ql->id];
+                $rl = $pq->lines()->create(['sales_item_id' => $ql->sales_item_id, 'sales_quote_line_id' => $ql->id, 'name' => $ql->item?->name() ?? $ql->name,
+                    'qty' => max(1, (int) $v['qty']), 'purpose' => 'sales']);
+                $values[$rl->id] = ['price' => $v['price'], 'date' => $v['date'] ?? null];
+            }
+            if (! $values) {
+                throw ValidationException::withMessages(['lines' => __('purchasing.register.errors.none')]);
+            }
+
+            return self::register($pq, $supplier, $values, $ref, $delivery, $link, $mail, $by);
+        });
+    }
+
     /** The supplier confirmed: their reference and the delivery dates. The sales lines get the date + 1 working day. */
     public static function confirm(PurchaseOrder $po, ?string $ref, array $dates, User $by, ?string $delivery = null): void
     {

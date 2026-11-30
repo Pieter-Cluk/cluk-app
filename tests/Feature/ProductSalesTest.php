@@ -212,6 +212,43 @@ class ProductSalesTest extends TestCase
         $this->assertSame('received', $po->fresh()->status);
     }
 
+    public function test_a_purchase_is_registered_from_the_sales_quote_for_typed_products(): void
+    {
+        $admin = $this->as('admin');
+        $customer = Company::create(['name' => 'Demo Theatre vzw', 'is_customer' => true, 'is_supplier' => false, 'vat_regime' => 'auto', 'language' => 'en']);
+        $this->actingAs($admin)->post('/sales/sales-quotes', ['company_id' => $customer->id, 'title' => 'Rack build'])->assertRedirect();
+        $q = SalesQuote::firstOrFail();
+        // Products typed as free lines, not in the catalogue.
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/lines', ['kind' => 'charge', 'name' => 'Thon Rack Drawer 2U']);
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/lines', ['kind' => 'charge', 'name' => 'Cordial CFU 1,5FC']);
+        $drawer = $q->lines()->where('name', 'Thon Rack Drawer 2U')->firstOrFail();
+        $cable = $q->lines()->where('name', 'Cordial CFU 1,5FC')->firstOrFail();
+        $drawer->update(['list_cents' => 5880]);
+        $cable->update(['qty' => 3, 'list_cents' => 1596]);
+        $q->recalculate();
+        $this->actingAs($admin)->get('/sales/sales-quotes/'.$q->id)->assertOk()->assertDontSee(__('purchasing.register.title_quote'), false);
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/send', ['to' => 'jo@theatre.example'])->assertSessionHasNoErrors();
+
+        $shop = $this->supplier('Demo Music Store', 'orders@store.example');
+        $this->actingAs($admin)->get('/sales/sales-quotes/'.$q->id)->assertOk()->assertSee(__('purchasing.register.title_quote'))->assertSee(__('purchasing.register.free_line'));
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/purchase', ['supplier_id' => $shop->id, 'delivery' => 'supplier'])->assertSessionHasErrors('buy');
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/purchase', ['supplier_id' => $shop->id, 'delivery' => 'supplier', 'buy' => [$drawer->id], 'lines' => [$drawer->id => ['qty' => 1, 'price' => '']]])->assertSessionHasErrors('lines');
+
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/purchase', [
+            'supplier_id' => $shop->id, 'delivery' => 'cluk', 'their_ref' => 'WEB-55102', 'buy' => [$drawer->id, $cable->id],
+            'lines' => [$drawer->id => ['qty' => 1, 'price' => '41.20', 'date' => '2026-12-03'], $cable->id => ['qty' => 3, 'price' => '9.10']],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $po = PurchaseOrder::firstOrFail();
+        $this->assertSame(['confirmed', 'WEB-55102', 'cluk', 4120 + 2730], [$po->status, $po->their_ref, $po->delivery, $po->total_cents]);
+        $this->assertSame([4120, 910], [$drawer->fresh()->cost_cents, $cable->fresh()->cost_cents]);
+        $this->assertSame(4120 + 3 * 910, $q->fresh()->cost_cents, 'the quote knows its real cost');
+        $this->actingAs($admin)->get('/sales/sales-quotes/'.$q->id)->assertOk()->assertSee($po->number)->assertDontSee(__('purchasing.register.title_quote'), false);
+
+        // Goods in: no catalogue item, so no stock change, but the order is received.
+        $this->actingAs($admin)->post('/purchasing/orders/'.$po->id.'/receive', ['qty' => $po->lines->pluck('qty', 'id')->all()])->assertSessionHasNoErrors();
+        $this->assertSame('received', $po->fresh()->status);
+    }
+
     public function test_supplier_prices_before_the_customer_accepts(): void
     {
         $admin = $this->as('admin');

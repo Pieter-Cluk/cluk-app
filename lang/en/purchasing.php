@@ -183,6 +183,13 @@ return [
     'delivery_missing_short' => 'Transport not chosen yet',
     'delivery_pick' => 'Choose…',
     'register' => [
+        'title_quote' => 'Register a purchase',
+        'to_buy' => ':n line to buy|:n lines to buy',
+        'hint_quote' => 'Bought at a supplier by phone, mail or web shop? Tick the lines, fill in the purchase price and when it comes in. The quote gets the real cost and margin, and you follow the delivery on the purchase order (goods in, invoice check). Works for products typed as free lines too.',
+        'free_line' => 'Typed on the quote (not in the catalogue)',
+        'more' => 'Bought at more than one supplier? Register once per supplier: lines already ordered disappear from this list.',
+        'note' => 'Registered from :quote',
+        'expected' => 'expected :date',
         'title' => 'Already ordered? Register the order',
         'hint' => 'Ordered by phone, mail or the supplier\'s web shop, or at a supplier that is not linked to the item? Register it here: the sale gets the purchase price and the delivery date, and you follow it up on the purchase order (goods in, invoice check).',
         'no_suppliers' => 'No standard supplier is linked to these items, so nobody was asked.',
@@ -197,6 +204,7 @@ return [
         'done' => ':number registered and confirmed.',
         'from_quote' => 'Already ordered? Register it',
         'errors' => [
+            'none' => 'Tick at least one line.',
             'price' => 'Fill in the purchase price of :name.',
             'prices' => 'Fill in the purchase price of every line.',
         ],

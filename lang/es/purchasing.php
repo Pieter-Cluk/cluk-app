@@ -183,6 +183,13 @@ return [
     'delivery_missing_short' => 'Transporte aún no elegido',
     'delivery_pick' => 'Elegir…',
     'register' => [
+        'title_quote' => 'Registrar una compra',
+        'to_buy' => ':n línea por comprar|:n líneas por comprar',
+        'hint_quote' => '¿Comprado a un proveedor por teléfono, e-mail o tienda online? Marque las líneas, indique el precio de compra y cuándo llega. El presupuesto recibe el coste y el margen reales, y sigue la entrega en la orden de compra (recepción, control de factura). Funciona también para productos escritos como línea libre.',
+        'free_line' => 'Escrito en el presupuesto (no en el catálogo)',
+        'more' => '¿Comprado a más de un proveedor? Registre una vez por proveedor: las líneas ya pedidas desaparecen de la lista.',
+        'note' => 'Registrado desde :quote',
+        'expected' => 'previsto el :date',
         'title' => '¿Ya pedido? Registre el pedido',
         'hint' => '¿Pedido por teléfono, e-mail o en la tienda online del proveedor, o a un proveedor que no está vinculado al artículo? Regístrelo aquí: la venta recibe el precio de compra y la fecha de entrega, y lo sigue en la orden de compra (recepción, control de factura).',
         'no_suppliers' => 'No hay ningún proveedor habitual vinculado a estos artículos, así que no se preguntó a nadie.',
@@ -197,6 +204,7 @@ return [
         'done' => ':number registrado y confirmado.',
         'from_quote' => '¿Ya pedido? Regístrelo',
         'errors' => [
+            'none' => 'Marque al menos una línea.',
             'price' => 'Indique el precio de compra de :name.',
             'prices' => 'Indique el precio de compra de cada línea.',
         ],

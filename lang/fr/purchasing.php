@@ -183,6 +183,13 @@ return [
     'delivery_missing_short' => 'Transport pas encore choisi',
     'delivery_pick' => 'Choisir…',
     'register' => [
+        'title_quote' => 'Enregistrer un achat',
+        'to_buy' => ':n ligne à acheter|:n lignes à acheter',
+        'hint_quote' => 'Acheté chez un fournisseur par téléphone, e-mail ou boutique en ligne ? Cochez les lignes, indiquez le prix d\'achat et la date d\'arrivée. Le devis reçoit le coût et la marge réels, et vous suivez la livraison sur le bon de commande (réception, contrôle de facture). Fonctionne aussi pour les produits saisis en ligne libre.',
+        'free_line' => 'Saisi sur le devis (pas dans le catalogue)',
+        'more' => 'Acheté chez plusieurs fournisseurs ? Enregistrez une fois par fournisseur : les lignes déjà commandées disparaissent de la liste.',
+        'note' => 'Enregistré depuis :quote',
+        'expected' => 'attendu le :date',
         'title' => 'Déjà commandé ? Enregistrez la commande',
         'hint' => 'Commandé par téléphone, e-mail ou sur la boutique en ligne du fournisseur, ou chez un fournisseur non lié à l\'article ? Enregistrez-le ici : la vente reçoit le prix d\'achat et la date de livraison, et vous suivez le bon de commande (réception, contrôle de facture).',
         'no_suppliers' => 'Aucun fournisseur habituel n\'est lié à ces articles, personne n\'a donc été sollicité.',
@@ -197,6 +204,7 @@ return [
         'done' => ':number enregistré et confirmé.',
         'from_quote' => 'Déjà commandé ? Enregistrez-le',
         'errors' => [
+            'none' => 'Cochez au moins une ligne.',
             'price' => 'Indiquez le prix d\'achat de :name.',
             'prices' => 'Indiquez le prix d\'achat de chaque ligne.',
         ],

@@ -36,7 +36,7 @@
                         <td class="num nowrap">@if ($l->kind === 'charge' && $edit)<input type="number" step="0.01" min="0" name="lines[{{ $l->id }}][price]" value="{{ number_format($l->list_cents / 100, 2, '.', '') }}" class="w-sm" aria-label="{{ __('psales.cols.list') }}">@elseif ($l->kind !== 'text'){{ $eur($l->list_cents) }}@endif</td>
                         <td class="num">@if ($edit && $l->kind === 'item')<input type="number" step="0.5" min="0" max="100" name="lines[{{ $l->id }}][discount]" value="{{ rtrim(rtrim(number_format($l->discount_bp / 100, 2, '.', ''), '0'), '.') }}" class="w-xs" aria-label="{{ __('psales.cols.disc') }}">@elseif ($l->discount_bp){{ $pct($l->discount_bp) }}@endif</td>
                         <td class="num nowrap">{{ $l->kind === 'text' ? '' : $eur($l->unit_cents) }}</td>
-                        @if ($seeCost)<td class="num nowrap">{{ $l->kind === 'item' ? $eur($l->cost_cents) : '' }}</td><td class="num"><b>{{ $l->kind === 'item' ? $pct($m) : '' }}</b></td>@endif
+                        @php($showCost = $l->kind === 'item' || ($l->kind === 'charge' && $l->cost_cents))@if ($seeCost)<td class="num nowrap">{{ $showCost ? $eur($l->cost_cents) : '' }}</td><td class="num"><b>{{ $showCost ? $pct($m) : '' }}</b></td>@endif
                         <td>@if ($l->kind === 'item' && $l->item)
                             @if ($l->delivery_date)<b>{{ $day($l->delivery_date) }}</b><br><small class="muted">{{ __('psales.del.confirmed') }}</small>
                             @elseif (in_array($q->status, ['accepted', 'confirmed', 'delivered'], true))<small>{{ $l->from_stock ? __('psales.del.stock_n', ['n' => $l->from_stock]) : '' }}@if ($l->toBuy()) {{ __('psales.del.to_buy', ['n' => $l->toBuy()]) }}@endif</small>
@@ -104,6 +104,45 @@
         </section>
     @endif
 
+    @if ($canBuy && $buyable->isNotEmpty())
+        @php($noCost = $buyable->contains(fn ($l) => ! $l->cost_cents))
+        <details class="card mt" id="purchases" @if ($noCost || $errors->has('lines') || $errors->has('buy') || $errors->has('supplier_id')) open @endif>
+            <summary><b>{{ __('purchasing.register.title_quote') }}</b> <span class="muted">· {{ trans_choice('purchasing.register.to_buy', $buyable->count(), ['n' => $buyable->count()]) }}</span></summary>
+            <p class="muted small">{{ __('purchasing.register.hint_quote') }}</p>
+            <form method="post" action="{{ route('psales.purchase', $q) }}" class="stack-sm">@csrf
+                <div class="form-grid">
+                    <label class="field"><span>{{ __('purchasing.cols.supplier') }}</span>
+                        <select name="supplier_id" data-pick required><option value="">{{ __('purchasing.register.choose') }}</option>@foreach ($suppliers as $s)<option value="{{ $s->id }}" @selected((int) old('supplier_id') === $s->id)>{{ $s->name }}</option>@endforeach</select>
+                        @error('supplier_id')<small class="error">{{ $message }}</small>@enderror
+                    </label>
+                    <label class="field"><span>{{ __('purchasing.register.ref') }}</span><input name="their_ref" maxlength="60" value="{{ old('their_ref') }}" placeholder="{{ __('purchasing.register.ref_ph') }}"></label>
+                    <label class="field"><span>{{ __('purchasing.delivery') }}</span><select name="delivery" required><option value="">{{ __('purchasing.delivery_pick') }}</option>@foreach (\App\Models\Purchasing\PurchaseRequest::DELIVERY as $o)<option value="{{ $o }}" @selected(old('delivery') === $o)>{{ __('purchasing.delivery_by.'.$o) }}</option>@endforeach</select>@error('delivery')<small class="error">{{ $message }}</small>@enderror</label>
+                </div>
+                <div class="table-wrap"><table class="table">
+                    <thead><tr><th class="w-check"></th><th>{{ __('psales.cols.item') }}</th><th class="num">{{ __('psales.cols.qty') }}</th><th class="num">{{ __('purchasing.register.price') }}</th>@if ($seeCost)<th class="num">{{ __('purchasing.register.sell') }}</th>@endif<th>{{ __('purchasing.delivery_us') }}</th></tr></thead>
+                    <tbody>
+                        @foreach ($buyable as $l)
+                            <tr>
+                                <td><input type="checkbox" name="buy[]" value="{{ $l->id }}" @checked(in_array((string) $l->id, (array) old('buy', []), true)) aria-label="{{ $l->name }}"></td>
+                                <td><b>{{ $l->name }}</b>@if ($l->item)<br><small class="muted">{{ $l->item->number }}</small>@else<br><small class="muted">{{ __('purchasing.register.free_line') }}</small>@endif</td>
+                                <td class="num"><input type="number" min="1" name="lines[{{ $l->id }}][qty]" value="{{ old('lines.'.$l->id.'.qty', $l->kind === 'item' ? max(1, $l->toBuy() ?: $l->qty) : $l->qty) }}" class="w-xs" aria-label="{{ __('psales.cols.qty') }}: {{ $l->name }}"></td>
+                                <td class="num"><input type="number" step="0.01" min="0" name="lines[{{ $l->id }}][price]" value="{{ old('lines.'.$l->id.'.price', $l->cost_cents ? number_format($l->cost_cents / 100, 2, '.', '') : '') }}" class="w-sm" aria-label="{{ __('purchasing.register.price') }}: {{ $l->name }}"></td>
+                                @if ($seeCost)<td class="num nowrap">{{ $eur($l->unit_cents) }}</td>@endif
+                                <td><input type="date" name="lines[{{ $l->id }}][date]" value="{{ old('lines.'.$l->id.'.date') }}" aria-label="{{ __('purchasing.delivery_us') }}: {{ $l->name }}"></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table></div>
+                @error('lines')<p class="flash flash-err">{{ $message }}</p>@enderror
+                @error('buy')<p class="flash flash-err">{{ $message }}</p>@enderror
+                <label class="check"><input type="checkbox" name="link" value="1" checked><span>{{ __('purchasing.register.link') }}</span></label>
+                <label class="check"><input type="checkbox" name="mail" value="1"><span>{{ __('purchasing.register.mail') }}</span></label>
+                <div><button class="primary" type="submit">{{ __('purchasing.register.go') }}</button></div>
+                <p class="muted small">{{ __('purchasing.register.more') }}</p>
+            </form>
+        </details>
+    @endif
+
     <div class="split-2 mt">
         <div class="stack">
             @if ($q->status === 'draft' && $low->isNotEmpty())
@@ -136,7 +175,7 @@
                     @foreach ($q->requests as $r)
                         <div class="p-line"><a href="{{ route('purchasing.pq', $r) }}"><b>{{ $r->number }}</b></a><span class="muted">{{ __('purchasing.pq_status.'.$r->status) }}</span></div>
                         @if (in_array($r->status, ['draft', 'sent'], true))<div class="p-line"><a class="small" href="{{ route('purchasing.pq', $r) }}#register">{{ __('purchasing.register.from_quote') }}</a></div>@endif
-                        @foreach ($r->orders as $o)<div class="p-line"><a href="{{ route('purchasing.po', $o) }}">{{ $o->number }}</a><span class="muted">{{ __('purchasing.po_status.'.$o->status) }}</span></div>@endforeach
+                        @foreach ($r->orders as $o)<div class="p-line"><a href="{{ route('purchasing.po', $o) }}">{{ $o->number }}</a><span class="muted">{{ __('purchasing.po_status.'.$o->status) }}@if ($o->lines->max('delivery_date')) · {{ __('purchasing.register.expected', ['date' => $o->lines->max('delivery_date')->format('d/m')]) }}@endif</span></div>@endforeach
                     @endforeach
                     <p class="muted small">{{ __('psales.purchasing_hint') }}</p>
                 </section>
