@@ -36,6 +36,14 @@ jobs:
           set -o pipefail
           php artisan test --colors=never 2>&1 | tee test-output.txt
 
+      - name: Report previews (temporary)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-preview-${{ matrix.php }}
+          path: storage/app/report-preview/
+          if-no-files-found: ignore
+
       - name: Report failures as annotations
         if: failure()
         run: |

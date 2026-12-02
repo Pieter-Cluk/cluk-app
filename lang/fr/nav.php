@@ -11,6 +11,7 @@ return [
         'communication' => 'Communication',
         'dashboard' => 'Tableau de bord',
         'management' => 'Direction',
+        'reports' => 'Rapports',
         'wallscreens' => 'Écrans muraux',
         'companies' => 'Entreprises & contacts',
         'sales' => 'Devis & ventes',

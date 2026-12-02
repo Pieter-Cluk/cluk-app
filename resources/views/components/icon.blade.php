@@ -8,6 +8,8 @@
     @case('globe')<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c1.8 2 1.8 10 0 12M8 2c-1.8 2-1.8 10 0 12"/>@break
     @case('megaphone')<path d="M2.5 6.5v3h2l6 3v-9l-6 3z"/><path d="M4.5 9.5l1 4h1.5l-.6-3.5M12.5 6.5c.8.5.8 2.5 0 3"/>@break
     @case('home')<path d="M2.5 7.5 8 3l5.5 4.5V13H2.5z"/><path d="M6.5 13V9.5h3V13"/>@break
+    @case('download')<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>@break
+    @case('report')<rect x="3" y="2" width="10" height="12" rx="1"/><path d="M5.5 11V9M8 11V6.5M10.5 11V8"/>@break
     @case('chart')<path d="M2.5 13.5h11M4 11V8M7 11V5M10 11V7M13 11V3.5"/>@break
     @case('screen')<rect x="2" y="3" width="12" height="8" rx="1"/><path d="M6 13.5h4M8 11v2.5"/>@break
     @case('people')<circle cx="8" cy="5.5" r="2.5"/><path d="M3 14c.6-2.8 2.6-4.2 5-4.2s4.4 1.4 5 4.2"/>@break

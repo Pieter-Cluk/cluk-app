@@ -37,6 +37,9 @@ return [
         'companies' => [
             'see_health' => 'Financiële gezondheid en krediet bekijken',
         ],
+        'reports' => [
+            'view' => 'Rapporten openen (bedrijf, verkoop, operations, media)',
+        ],
         'finance' => [
             'see_margins' => 'Aankoopprijzen en marges bekijken',
             'send_to_okioki' => 'Proforma’s goedkeuren en naar OkiOki sturen',

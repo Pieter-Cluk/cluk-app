@@ -11,6 +11,7 @@ return [
         'communication' => 'Communication',
         'dashboard' => 'Dashboard',
         'management' => 'Management',
+        'reports' => 'Reports',
         'wallscreens' => 'Wall screens',
         'companies' => 'Companies & contacts',
         'sales' => 'Quotes & sales',

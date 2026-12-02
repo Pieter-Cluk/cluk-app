@@ -11,6 +11,7 @@ return [
         'communication' => 'Communicatie',
         'dashboard' => 'Dashboard',
         'management' => 'Management',
+        'reports' => 'Rapporten',
         'wallscreens' => 'Wandschermen',
         'companies' => 'Bedrijven & contacten',
         'sales' => 'Offertes & verkoop',

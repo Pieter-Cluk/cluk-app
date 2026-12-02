@@ -37,6 +37,9 @@ return [
         'companies' => [
             'see_health' => 'See financial health and credit',
         ],
+        'reports' => [
+            'view' => 'Open the reports (business, sales, operations, media)',
+        ],
         'finance' => [
             'see_margins' => 'See purchase prices and margins',
             'send_to_okioki' => 'Approve proformas and send to OkiOki',

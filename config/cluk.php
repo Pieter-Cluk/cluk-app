@@ -79,6 +79,7 @@ return [
         'meetings.see_all',
         'orders.approve',
         'products.classify',
+        'reports.view',
         'sales.approve_low_margin',
         'sales.edit_items',
         'social.connect',

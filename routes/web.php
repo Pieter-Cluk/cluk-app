@@ -293,6 +293,11 @@ Route::middleware('auth:web')->group(function () {
     });
     Route::get('/management', ManagementController::class)->middleware('nav:management')->name('management');
     Route::get('/management/website', WebStatsController::class)->middleware('nav:management')->name('management.website');
+    Route::middleware('nav:reports')->prefix('reports')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ReportController::class, 'index'])->name('reports.index');
+        Route::get('/{report}', [\App\Http\Controllers\ReportController::class, 'show'])->where('report', 'business|sales|operations|media')->name('reports.show');
+        Route::get('/{report}/pdf', [\App\Http\Controllers\ReportController::class, 'pdf'])->where('report', 'business|sales|operations|media')->middleware('throttle:20,1')->name('reports.pdf');
+    });
 
     // Pictures (served only to signed-in staff).
     Route::get('/media/users/{user}', [MediaController::class, 'user'])->whereNumber('user')->name('media.user');
@@ -886,7 +891,7 @@ Route::middleware('auth:web')->group(function () {
     // "coming soon". Access is checked against the same rules as the menu.
     $items = array_merge(config('navigation.top'), config('navigation.account'), ...array_values(config('navigation.groups')));
     foreach ($items as $item) {
-        if (in_array($item['key'], ['dashboard', 'management', 'messages', 'wallscreens', 'labour', 'warehouse', 'locations', 'documents', 'productsales', 'purchasing', 'preinvoice', 'companies', 'sales', 'orders', 'subhire', 'factory', 'afrit6', 'dryhire', 'users', 'company', 'vat', 'import', 'preferences', 'profile', 'notifications', 'help', 'productlists', 'social', 'salestasks', 'meetings', 'todos', 'website', 'techcheck', 'checkbuilder', 'storage'], true)) {
+        if (in_array($item['key'], ['dashboard', 'management', 'reports', 'messages', 'wallscreens', 'labour', 'warehouse', 'locations', 'documents', 'productsales', 'purchasing', 'preinvoice', 'companies', 'sales', 'orders', 'subhire', 'factory', 'afrit6', 'dryhire', 'users', 'company', 'vat', 'import', 'preferences', 'profile', 'notifications', 'help', 'productlists', 'social', 'salestasks', 'meetings', 'todos', 'website', 'techcheck', 'checkbuilder', 'storage'], true)) {
             continue; // real screens, registered above
         }
         Route::view($item['path'], 'coming-soon', ['navKey' => $item['key']])
