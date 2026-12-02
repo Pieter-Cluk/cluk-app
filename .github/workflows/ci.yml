@@ -36,11 +36,6 @@ jobs:
           set -o pipefail
           php artisan test --colors=never 2>&1 | tee test-output.txt
 
-      - name: Report previews (temporary)
-        if: always() && matrix.php == '8.3'
-        run: |
-          for f in storage/app/report-preview/*; do n=$(basename $f); gzip -c $f | base64 -w 3000 | sed "s/^/PV:$n:/"; done
-
       - name: Report failures as annotations
         if: failure()
         run: |

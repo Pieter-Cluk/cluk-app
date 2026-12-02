@@ -78,11 +78,6 @@ class ReportsTest extends TestCase
         $this->actingAs($admin)->get('/reports/operations')->assertOk()->assertSee(__('reports.operations.t_next'));
         $this->actingAs($admin)->get('/reports/media')->assertOk()->assertSee('1.250')->assertSee('+250');
 
-        @mkdir(storage_path('app/report-preview'), 0777, true); // TEMP preview for review
-        foreach (Reports::KEYS as $k) {
-            file_put_contents(storage_path('app/report-preview/'.$k.'.html'), $this->actingAs($admin)->get('/reports/'.$k)->getContent());
-            file_put_contents(storage_path('app/report-preview/'.$k.'.pdf'), $this->actingAs($admin)->get('/reports/'.$k.'/pdf?p=ytd')->getContent());
-        }
         foreach (Reports::KEYS as $k) {
             $r = $this->actingAs($admin)->get('/reports/'.$k.'/pdf?p=ytd')->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringStartsWith('%PDF', $r->getContent());
