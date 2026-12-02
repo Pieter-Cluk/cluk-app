@@ -14,7 +14,8 @@
     h1 { font-size: 19pt; margin: 4px 0 0; color: #222624; }
     .kicker { font-size: 7.5pt; letter-spacing: 1.5px; color: #52ae32; font-weight: bold; text-transform: uppercase; }
     .rp-section { margin-top: 12px; }
-    .rp-break { page-break-before: always; }
+    .rp-kpis, .ch, .rp-text, .rp-table tr, .rp-h { page-break-inside: avoid; }
+    .rp-h { page-break-after: avoid; }
     .rp-h { font-size: 12pt; margin: 0 0 6px; padding-bottom: 4px; border-bottom: 1px solid #e5e9e4; color: #327b1d; }
     .rp-sub { font-size: 9.5pt; margin: 12px 0 4px; color: #222624; }
     .rp-kpis { width: 100%; border-collapse: separate; border-spacing: 6px; margin: 0 -6px; }
@@ -34,9 +35,9 @@
     .rp-table th { font-size: 7pt; text-transform: uppercase; letter-spacing: .5px; color: #676e69; text-align: left; border-bottom: 1.5px solid #222624; padding: 4px; }
     .rp-table td { padding: 4px; border-bottom: 1px solid #e5e9e4; font-size: 8.5pt; }
     .rp-table tfoot td { font-weight: bold; border-top: 1.5px solid #222624; border-bottom: 0; }
-    .num { text-align: right; white-space: nowrap; }
+    .num, .rp-table th.num, .rp-table td.num { text-align: right; white-space: nowrap; }
     .foot { position: fixed; bottom: -11mm; left: 0; right: 0; font-size: 7pt; color: #676e69; }
-    .foot .pg:after { content: counter(page) " / " counter(pages); }
+    .foot .pg:after { content: counter(page); }
 </style>
 </head>
 <body>

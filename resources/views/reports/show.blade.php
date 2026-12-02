@@ -28,7 +28,7 @@
     (() => {
         // Custom dates only for "custom"; picking a preset applies it straight away.
         const f = document.getElementById('rp-filter'), pick = f.querySelector('.js-rp-preset');
-        const set = () => f.querySelectorAll('.js-rp-custom').forEach(el => { el.hidden = pick.value !== 'custom'; });
+        const set = () => f.querySelectorAll('.js-rp-custom').forEach(el => { el.style.display = pick.value === 'custom' ? '' : 'none'; });
         pick.addEventListener('change', () => { set(); if (pick.value !== 'custom') f.submit(); });
         f.querySelectorAll('input[type=date]').forEach(i => i.addEventListener('change', () => { pick.value = 'custom'; }));
         set();

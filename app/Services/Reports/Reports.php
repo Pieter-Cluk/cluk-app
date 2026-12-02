@@ -239,7 +239,7 @@ class Reports
         $rateLy = $closedLy->whereIn('stage', ['won', 'lost'])->count() ? $closedLy->where('stage', 'won')->count() / $closedLy->whereIn('stage', ['won', 'lost'])->count() * 100 : null;
         $created = Deal::whereBetween('created_at', [$p->from, $p->to])->get(['id', 'source', 'module', 'created_at']);
         $open = Deal::open()->get(['id', 'stage', 'value_cents', 'owner_id', 'event_start', 'module']);
-        $days = $won->filter(fn ($d) => $d->closed_at && $d->created_at)->map(fn ($d) => $d->created_at->diffInDays($d->closed_at));
+        $days = $won->filter(fn ($d) => $d->closed_at && $d->created_at && $d->closed_at->gte($d->created_at))->map(fn ($d) => $d->created_at->diffInDays($d->closed_at));
 
         $quotes = Quote::where('status', '!=', 'replaced')->whereBetween('sent_at', [$p->from, $p->to])->get(['status', 'net_cents', 'sent_at', 'answered_at']);
         $squotes = SalesQuote::whereBetween('sent_at', [$p->from, $p->to])->get(['status', 'net_cents', 'sent_at']);
@@ -270,8 +270,8 @@ class Reports
             self::eur((int) $open->where('owner_id', $u->id)->sum('value_cents'))])->all();
 
         $summary = [
-            __('reports.sales.s_won', ['n' => $won->count(), 'amount' => self::eur((int) $won->sum('value_cents'))]).($rate !== null ? ' '.__('reports.sales.s_rate', ['pct' => self::pct($rate)]) : ''),
-            __('reports.sales.s_pipeline', ['n' => $open->count(), 'amount' => self::eur((int) $open->sum('value_cents')), 'weighted' => self::eur($stages->sum('weighted'))]),
+            trans_choice('reports.sales.s_won', $won->count(), ['n' => $won->count(), 'amount' => self::eur((int) $won->sum('value_cents'))]).($rate !== null ? ' '.__('reports.sales.s_rate', ['pct' => self::pct($rate)]) : ''),
+            trans_choice('reports.sales.s_pipeline', $open->count(), ['n' => $open->count(), 'amount' => self::eur((int) $open->sum('value_cents')), 'weighted' => self::eur($stages->sum('weighted'))]),
         ];
         if ($lost->isNotEmpty()) {
             $summary[] = __('reports.sales.s_lost', ['reason' => self::lostLabel($lost->keys()->first()), 'n' => $lost->first()]);
@@ -301,7 +301,7 @@ class Reports
                     ], ['money' => true])],
                     ['type' => 'chart', 'title' => __('reports.sales.t_quotes'), 'svg' => Charts::bars(array_column($months, 'label'), [
                         ['name' => __('reports.sales.sent'), 'values' => $sentPerM, 'color' => '#2f6fb5'],
-                        ['name' => __('reports.sales.accepted'), 'values' => $accPerM],
+                        ['name' => __('reports.sales.accepted'), 'values' => $accPerM, 'color' => Charts::PALETTE[0]],
                     ], ['height' => 190])],
                 ]],
                 ['title' => __('reports.sales.t_pipeline'), 'blocks' => [
@@ -381,7 +381,7 @@ class Reports
             $bookDays(Booking::where('status', 'option')->whereYear('start_date', $m->year)->whereMonth('start_date', $m->month)->get()),
         ])->all();
 
-        $summary = [__('reports.operations.s_orders', ['n' => $orders->count(), 'amount' => self::eur((int) $orders->sum('net_cents'))]).' '.self::versus((int) $orders->sum('net_cents'), (int) $ordersLy->sum('net_cents'))];
+        $summary = [trans_choice('reports.operations.s_orders', $orders->count(), ['n' => $orders->count(), 'amount' => self::eur((int) $orders->sum('net_cents'))]).' '.self::versus((int) $orders->sum('net_cents'), (int) $ordersLy->sum('net_cents'))];
         if ($subs->isNotEmpty()) {
             $summary[] = __('reports.operations.s_subhire', ['amount' => self::eur((int) $subs->sum('total_cents')), 'pct' => self::pct($orders->sum('net_cents') ? $subs->sum('total_cents') / $orders->sum('net_cents') * 100 : 0)]);
         }
@@ -491,7 +491,7 @@ class Reports
         if ($perMonth) {
             $summary[] = __('reports.media.s_forecast', ['n' => number_format((int) round($totalNow + 3 * $perMonth), 0, ',', '.'), 'per' => self::signed($perMonth, 0)]);
         }
-        $summary[] = __('reports.media.s_posts', ['n' => $posts->count(), 'eng' => number_format($posts->sum($eng), 0, ',', '.')]);
+        $summary[] = trans_choice('reports.media.s_posts', $posts->count(), ['n' => $posts->count(), 'eng' => number_format($posts->sum($eng), 0, ',', '.')]);
         $summary[] = __('reports.media.s_web', ['days' => $webDays, 'visitors' => number_format($web['visitors'], 0, ',', '.'), 'views' => number_format($web['views'], 0, ',', '.')]);
         $summary[] = __('reports.media.s_contact', ['chats' => $chats->count(), 'downloads' => $downloads->count(), 'mails' => $mails->count()]);
 

@@ -1,6 +1,6 @@
 {{-- One report: sections of key figures, a written summary, charts and tables. Same markup on screen and in the PDF (dompdf: tables, no flex/grid). --}}
 @foreach ($r['sections'] as $si => $section)
-    <section @class(['rp-section', 'rp-break' => $pdf && $si > 1])>
+    <section class="rp-section">
         <h2 class="rp-h">{{ $section['title'] }}</h2>
         @foreach ($section['blocks'] as $b)
             @if (! $b)

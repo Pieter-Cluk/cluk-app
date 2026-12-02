@@ -33,6 +33,9 @@ class Charts
             $vals = array_map(fn ($s) => max(0, (float) ($s['values'][$i] ?? 0)), $series);
             $max = max($max, $stacked ? array_sum($vals) : (count($vals) ? max($vals) : 0));
         }
+        if ($max <= 0) {
+            return self::empty();
+        }
         [$top, $ticks] = self::scale($max);
         $pw = $w - $l - $r;
         $ph = $h - $t - $b;
@@ -74,12 +77,15 @@ class Charts
     {
         $w = 720;
         $h = $o['height'] ?? 240;
-        [$l, $r, $t, $b] = [56, 12, 14, 28];
+        [$l, $r, $t, $b] = [56, 28, 14, 28];
         $max = 0;
         foreach ($series as $s) {
             foreach ($s['values'] as $v) {
                 $max = max($max, (float) $v);
             }
+        }
+        if ($max <= 0) {
+            return self::empty();
         }
         [$top, $ticks] = self::scale($max);
         $pw = $w - $l - $r;
@@ -96,6 +102,9 @@ class Charts
             $flush = function () use (&$pts, &$svg, $color, $dash, $width) {
                 if (count($pts) > 1) {
                     $svg .= '<polyline fill="none" stroke="'.$color.'" stroke-width="'.$width.'" stroke-linejoin="round" stroke-linecap="round"'.$dash.' points="'.implode(' ', $pts).'"/>';
+                } elseif (count($pts) === 1) {
+                    [$px, $py] = explode(',', $pts[0]); // a value on its own: a marker, so it is not lost
+                    $svg .= '<circle cx="'.$px.'" cy="'.$py.'" r="4" fill="'.$color.'"/>';
                 }
                 $pts = [];
             };
@@ -198,6 +207,12 @@ class Charts
     }
 
     // ---------------------------------------------------------------- drawing
+
+    /** Nothing to draw in this period: a quiet line instead of an empty frame. */
+    private static function empty(): string
+    {
+        return self::open(720, 34).self::text(0, 22, __('reports.no_data'), 'start', 'ch-muted').'</svg>';
+    }
 
     private static function open(int $w, int $h): string
     {
