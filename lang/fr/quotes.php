@@ -63,6 +63,13 @@ return [
     'net_hint' => 'Les services sont des prix nets : pas de remise.',
     'net_project' => 'Pas sur les services : ce sont des prix nets.',
     'net_doc' => '(hors services)',
+    'reopen' => [
+        'title' => 'Modifier ou annuler ce devis accepté',
+        'go' => 'Rouvrir : faire une nouvelle version',
+        'reason_needed' => 'Dites pourquoi (p. ex. le client ajoute 4 lyres, ou nous ne pouvons pas livrer les machines à brume).',
+        'no_order' => 'Il n\'y a pas de commande en cours pour ce devis.',
+        'loaded' => ':number est déjà chargée ou sortie. Les changements se font maintenant sur la commande (articles en plus, autres horaires).',
+    ],
     'active' => 'Actifs',
     'active_hint' => 'Brouillons, envoyés, modification demandée, et devis acceptés dont le job n\'est pas encore terminé.',
     'sub' => [

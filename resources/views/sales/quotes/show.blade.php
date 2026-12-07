@@ -49,6 +49,24 @@
                     <form method="post" action="{{ route('quotes.revise', $quote) }}">@csrf<button class="primary" type="submit">{{ __('quotes.revise') }}</button></form>
                 @endif
             </div>
+            @if ($canWork && $quote->status === 'accepted' && $quote->isLatest())
+                @php($reOrder = \App\Models\Rental\Order::where('quote_id', $quote->id)->whereIn('status', ['allocation', 'approved'])->first())
+                @if ($reOrder)
+                    <details class="mt" id="reopen" @if ($errors->has('reason')) open @endif>
+                        <summary><b>{{ __('quotes.reopen.title') }}</b></summary>
+                        @if ($reOrder->loaded_at)
+                            <p class="muted small">{{ __('quotes.reopen.loaded', ['number' => $reOrder->number]) }}</p>
+                        @else
+                            <p class="muted small">{{ __('orders.change.reopen_hint') }}</p>
+                            <form method="post" action="{{ route('quotes.reopen', $quote) }}" class="stack-sm">@csrf
+                                <input name="reason" required maxlength="500" value="{{ old('reason') }}" placeholder="{{ __('orders.change.reopen_reason') }}" aria-label="{{ __('orders.change.reopen_reason') }}">
+                                @error('reason')<small class="error">{{ $message }}</small>@enderror
+                                <div><button class="btn" type="submit">{{ __('quotes.reopen.go') }}</button></div>
+                            </form>
+                        @endif
+                    </details>
+                @endif
+            @endif
             @if ($canWork && $quote->status === 'accepted')
                 @include('sales.quotes._bill_to', ['q' => $quote, 'action' => route('quotes.bill_to', $quote), 'resend' => ! \App\Services\Factory\Bookings::forQuote($quote)])
             @endif

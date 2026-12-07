@@ -385,6 +385,28 @@ class QuoteController extends Controller
     }
 
     /** New version: a copy as draft; the current one is replaced. */
+    /**
+     * Accepted, but the customer wants a change or we cannot deliver it any more: the order
+     * stops (keeping its stock), the quote gets a new draft version, the deal is open again.
+     * Same as "Reopen" on the order, from the quote.
+     */
+    public function reopen(Request $request, Quote $quote): RedirectResponse
+    {
+        $this->guard($request, $quote, false);
+        abort_unless($quote->isLatest() && $quote->status === 'accepted', 409);
+        $reason = $request->validate(['reason' => ['required', 'string', 'max:500']], ['reason.required' => __('quotes.reopen.reason_needed')])['reason'];
+        $order = \App\Models\Rental\Order::where('quote_id', $quote->id)->whereIn('status', ['allocation', 'approved'])->first();
+        if (! $order) {
+            return back()->withErrors(['reason' => __('quotes.reopen.no_order')]);
+        }
+        if ($order->loaded_at) {
+            return back()->withErrors(['reason' => __('quotes.reopen.loaded', ['number' => $order->number])]);
+        }
+        $new = \App\Services\Rental\OrderChanges::reopen($order, $reason, $request->user());
+
+        return redirect()->route('quotes.show', $new)->with('status', __('orders.change.reopened', ['code' => $new->code()]));
+    }
+
     public function revise(Request $request, Quote $quote): RedirectResponse
     {
         $this->guard($request, $quote, false);

@@ -63,6 +63,13 @@ return [
     'net_hint' => 'Diensten zijn nettoprijzen: geen korting.',
     'net_project' => 'Niet op diensten: dat zijn nettoprijzen.',
     'net_doc' => '(niet op diensten)',
+    'reopen' => [
+        'title' => 'Deze aanvaarde offerte wijzigen of annuleren',
+        'go' => 'Heropenen: nieuwe versie maken',
+        'reason_needed' => 'Zeg waarom (bv. klant voegt 4 moving heads toe, of we kunnen de hazers niet leveren).',
+        'no_order' => 'Er is geen lopend order voor deze offerte.',
+        'loaded' => ':number is al geladen of uit. Wijzigingen gebeuren nu op het order zelf (extra items, andere tijden).',
+    ],
     'active' => 'Actief',
     'active_hint' => 'Concepten, verstuurd, wijziging gevraagd, en aanvaarde offertes waarvan de job nog niet voorbij is.',
     'sub' => [

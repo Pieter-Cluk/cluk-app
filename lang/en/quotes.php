@@ -63,6 +63,13 @@ return [
     'net_hint' => 'Services are net prices: no discount.',
     'net_project' => 'Not on services: these are net prices.',
     'net_doc' => '(not on services)',
+    'reopen' => [
+        'title' => 'Change or cancel this accepted quote',
+        'go' => 'Reopen: make a new version',
+        'reason_needed' => 'Say why (e.g. customer adds 4 moving heads, or we can\'t deliver the hazers).',
+        'no_order' => 'There is no running order for this quote.',
+        'loaded' => ':number is already loaded or out. Changes now go on the order itself (extra items, other times).',
+    ],
     'active' => 'Active',
     'active_hint' => 'Drafts, sent, change asked, and accepted quotes whose job is not over yet.',
     'sub' => [

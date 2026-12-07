@@ -63,6 +63,13 @@ return [
     'net_hint' => 'Los servicios son precios netos: sin descuento.',
     'net_project' => 'No en los servicios: son precios netos.',
     'net_doc' => '(no en servicios)',
+    'reopen' => [
+        'title' => 'Cambiar o cancelar este presupuesto aceptado',
+        'go' => 'Reabrir: hacer una nueva versión',
+        'reason_needed' => 'Indique el motivo (p. ej. el cliente añade 4 cabezas móviles, o no podemos entregar las máquinas de niebla).',
+        'no_order' => 'No hay ningún pedido en curso para este presupuesto.',
+        'loaded' => ':number ya está cargado o fuera. Los cambios se hacen ahora en el propio pedido (artículos extra, otros horarios).',
+    ],
     'active' => 'Activos',
     'active_hint' => 'Borradores, enviados, cambio solicitado y presupuestos aceptados cuyo trabajo aún no ha terminado.',
     'sub' => [

@@ -177,6 +177,26 @@ class OrderChangesTest extends TestCase
         $this->adjustmentSent(2);
     }
 
+    public function test_an_accepted_quote_is_reopened_from_the_quote_itself(): void
+    {
+        [$order] = $this->approved();
+        $quote = $order->quote;
+        $this->actingAs($this->sales)->get('/sales/quotes/'.$quote->id)->assertOk()->assertSee(__('quotes.reopen.title'));
+        $this->actingAs($this->sales)->post('/sales/quotes/'.$quote->id.'/reopen', ['reason' => ''])->assertSessionHasErrors('reason');
+
+        // Once the order is loaded, changes go on the order.
+        $order->update(['loaded_at' => now()]);
+        $this->actingAs($this->sales)->post('/sales/quotes/'.$quote->id.'/reopen', ['reason' => 'too late'])->assertSessionHasErrors('reason');
+        $this->assertSame('approved', $order->fresh()->status);
+        $order->update(['loaded_at' => null]);
+
+        $this->actingAs($this->sales)->post('/sales/quotes/'.$quote->id.'/reopen', ['reason' => 'We cannot deliver the hazers'])->assertRedirect();
+        $v2 = Quote::where('number', $quote->number)->where('version', 2)->firstOrFail();
+        $this->assertSame(['draft', 'replaced', 'reopened'], [$v2->status, $quote->fresh()->status, $order->fresh()->status]);
+        $this->assertSame('negotiation', $order->deal->fresh()->stage);
+        $this->actingAs($this->sales)->post('/sales/quotes/'.$quote->id.'/reopen', ['reason' => 'again'])->assertStatus(409);
+    }
+
     public function test_a_reopened_order_can_be_cancelled_and_the_partner_is_told(): void
     {
         [$order] = $this->approved();
