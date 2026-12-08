@@ -1288,3 +1288,8 @@ details.card[open]>summary{margin-bottom:12px}
 .ch-key{display:inline-flex;align-items:center;gap:6px}
 .ch-key i{display:inline-block;width:10px;height:10px;border-radius:2px}
 @media (max-width: 720px){.rp-kpis,.rp-kpis tbody,.rp-kpis tr,.rp-kpis td{display:block;width:auto}.rp-kpis{margin:0;border-spacing:0}.rp-kpis td{margin-bottom:8px}.rp-v{font-size:20px}}
+
+/* Sales order: goods in and preparation */
+.goods-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.goods-prepare{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.goods-prepare p{margin:0}

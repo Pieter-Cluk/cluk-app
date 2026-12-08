@@ -234,4 +234,12 @@ return [
         'badge' => 'Sans deal',
         'edit' => 'Modifier',
     ],
+    'no_invoice' => [
+        'reason_needed' => 'Dites pourquoi rien n\'est facturé.',
+        'hint' => 'Rien à facturer (job interne, gratuit, …) ? Dites pourquoi : le job compte alors comme terminé sans facture et quitte la liste à facturer. Vous pouvez encore le facturer plus tard depuis le job.',
+        'placeholder' => 'Pourquoi pas de facture ? (p. ex. job interne pour Afrit 6)',
+        'done' => 'Terminé · sans facture',
+        'by' => ':number annulé par :name le :date',
+        'after_all' => 'Facturer quand même',
+    ],
 ];

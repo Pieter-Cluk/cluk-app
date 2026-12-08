@@ -234,4 +234,12 @@ return [
         'badge' => 'Zonder deal',
         'edit' => 'Wijzigen',
     ],
+    'no_invoice' => [
+        'reason_needed' => 'Zeg waarom er niets gefactureerd wordt.',
+        'hint' => 'Niets te factureren (interne job, gratis, …)? Zeg waarom: de job telt dan als afgewerkt zonder factuur en verdwijnt uit de lijst te factureren. Je kan later toch nog factureren vanuit de job.',
+        'placeholder' => 'Waarom geen factuur? (bv. interne job voor Afrit 6)',
+        'done' => 'Afgewerkt · geen factuur',
+        'by' => ':number geannuleerd door :name op :date',
+        'after_all' => 'Toch factureren',
+    ],
 ];

@@ -234,4 +234,12 @@ return [
         'badge' => 'Without deal',
         'edit' => 'Change',
     ],
+    'no_invoice' => [
+        'reason_needed' => 'Say why nothing is invoiced.',
+        'hint' => 'Nothing to invoice (internal job, free of charge, …)? Say why: the job then counts as completed without invoice and leaves the list of jobs to invoice. You can still invoice it later from the job.',
+        'placeholder' => 'Why no invoice? (e.g. internal job for Afrit 6)',
+        'done' => 'Completed · no invoice',
+        'by' => ':number cancelled by :name on :date',
+        'after_all' => 'Invoice it after all',
+    ],
 ];

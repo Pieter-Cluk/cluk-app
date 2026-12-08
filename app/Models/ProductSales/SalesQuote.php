@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 #[Fillable([
     'heading_totals', 'number', 'status', 'company_id', 'contact_id', 'owner_id', 'deal_id', 'title', 'language', 'intro', 'notes', 'valid_until', 'delivery_mode',
     'vat_code', 'vat_rate_bp', 'subtotal_cents', 'cost_cents', 'net_cents', 'vat_cents', 'gross_cents', 'approved_by_id', 'approved_at', 'approved_sig',
-    'approval_note', 'token', 'sent_at', 'sent_to', 'answered_at', 'answered_name', 'po_number', 'decline_reason', 'confirmed_at', 'delivered_at',
+    'approval_note', 'token', 'sent_at', 'sent_to', 'answered_at', 'answered_name', 'po_number', 'decline_reason', 'confirmed_at', 'prepared_at', 'prepared_by_id', 'handover', 'delivered_at',
 ])]
 class SalesQuote extends Model
 {
@@ -31,7 +31,7 @@ class SalesQuote extends Model
     protected function casts(): array
     {
         return [
-            'heading_totals' => 'boolean', 'valid_until' => 'date', 'approved_at' => 'datetime', 'sent_at' => 'datetime', 'answered_at' => 'datetime', 'confirmed_at' => 'datetime', 'delivered_at' => 'datetime',
+            'heading_totals' => 'boolean', 'valid_until' => 'date', 'approved_at' => 'datetime', 'sent_at' => 'datetime', 'answered_at' => 'datetime', 'confirmed_at' => 'datetime', 'prepared_at' => 'datetime', 'delivered_at' => 'datetime',
             'vat_rate_bp' => 'integer', 'subtotal_cents' => 'integer', 'cost_cents' => 'integer', 'net_cents' => 'integer', 'vat_cents' => 'integer', 'gross_cents' => 'integer',
         ];
     }
@@ -141,6 +141,40 @@ class SalesQuote extends Model
     }
 
     /** All pieces to buy have a delivery date from a confirmed purchase order. */
+    /**
+     * Goods in, per line to supply: what comes from our stock, what was ordered (purchase
+     * orders made for this sale) and what has come in. Products typed as free lines count
+     * once something was ordered for them.
+     */
+    public function preparedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'prepared_by_id');
+    }
+
+    public function goods(): \Illuminate\Support\Collection
+    {
+        $lines = $this->lines->filter(fn ($l) => in_array($l->kind, ['item', 'charge'], true) && ! $l->heading && ! $l->labour_type_id);
+        $po = \App\Models\Purchasing\PurchaseOrderLine::with('order')->whereIn('sales_quote_line_id', $lines->pluck('id'))
+            ->whereHas('order', fn ($q) => $q->where('status', '!=', 'cancelled'))->get()->groupBy('sales_quote_line_id');
+
+        return $lines->map(function ($l) use ($po) {
+            $p = $po[$l->id] ?? collect();
+            $stock = $l->kind === 'item' ? (int) $l->from_stock : 0;
+            $need = $l->kind === 'item' ? (int) ceil((float) $l->qty) : (int) $p->sum('qty');
+
+            return (object) ['line' => $l, 'qty' => (int) ceil((float) $l->qty), 'stock' => $stock, 'ordered' => (int) $p->sum('qty'), 'received' => (int) $p->sum('received_qty'),
+                'need' => $need, 'pos' => $p->pluck('order')->unique('id')->values(), 'in' => $stock + (int) $p->sum('received_qty') >= $need];
+        })->filter(fn ($g) => $g->need > 0 || $g->stock > 0)->values();
+    }
+
+    /** Every product is here (from stock or received): it can be prepared. */
+    public function allIn(): bool
+    {
+        $g = $this->goods();
+
+        return $g->isNotEmpty() && $g->every(fn ($x) => $x->in);
+    }
+
     public function datesIn(): bool
     {
         return $this->lines->filter(fn ($l) => $l->kind === 'item' && $l->toBuy() > 0)->every(fn ($l) => $l->delivery_date !== null);

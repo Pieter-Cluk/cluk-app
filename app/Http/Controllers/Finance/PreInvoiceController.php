@@ -174,8 +174,11 @@ class PreInvoiceController extends Controller
     public function cancel(Request $request, PreInvoice $pf): RedirectResponse
     {
         abort_unless(in_array($pf->status, ['check', 'back'], true), 409);
-        $pf->update(['status' => 'cancelled']);
-        AuditLog::record('finance.pf_cancelled', $pf, [], $request->user());
+        // Not invoiced at all (internal job, free of charge, …): the job counts as completed
+        // without invoice and leaves "ready to invoice". It can still be invoiced after all.
+        $reason = $request->validate(['reason' => ['required', 'string', 'max:500']], ['reason.required' => __('finance.no_invoice.reason_needed')])['reason'];
+        $pf->update(['status' => 'cancelled', 'no_invoice_reason' => $reason, 'cancelled_by_id' => $request->user()->id, 'cancelled_at' => now()]);
+        AuditLog::record('finance.pf_cancelled', $pf, ['reason' => $reason], $request->user());
 
         return redirect()->route('finance.index')->with('status', __('finance.cancelled'));
     }

@@ -110,7 +110,10 @@ class DashboardController extends Controller
         if ($u->canUseModule('sales', 2) || $u->canUseModule('purchasing', 2)) {
             $sq = fn (string $st) => \App\Models\ProductSales\SalesQuote::where('status', $st)->when($who === 'me' && ! $u->canUseModule('purchasing', 2), fn ($q) => $q->where('owner_id', $u->id));
             $t[] = ['n' => $sq('accepted')->count(), 'key' => 'sales_accepted', 'url' => route('psales.index', ['tab' => 'purchasing']), 'tone' => 'warn'];
-            $t[] = ['n' => $sq('confirmed')->count(), 'key' => 'sales_deliver', 'url' => route('psales.index', ['tab' => 'confirmed']), 'tone' => 'info'];
+            $conf = $sq('confirmed')->with('lines')->get();
+            $t[] = ['n' => $conf->filter(fn ($q) => ! $q->prepared_at && ! $q->allIn())->count(), 'key' => 'sales_goods', 'url' => route('psales.index', ['tab' => 'confirmed']), 'tone' => 'info'];
+            $t[] = ['n' => $conf->filter(fn ($q) => ! $q->prepared_at && $q->allIn())->count(), 'key' => 'sales_prepare', 'url' => route('psales.index', ['tab' => 'confirmed']), 'tone' => 'warn'];
+            $t[] = ['n' => $conf->filter(fn ($q) => $q->prepared_at)->count(), 'key' => 'sales_deliver', 'url' => route('psales.index', ['tab' => 'confirmed']), 'tone' => 'info'];
         }
         if ($u->canUseModule('purchasing', 2)) {
             $pqs = \App\Models\Purchasing\PurchaseRequest::with('suppliers')->where('status', 'sent')->get();

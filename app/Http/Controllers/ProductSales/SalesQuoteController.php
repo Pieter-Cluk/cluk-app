@@ -281,6 +281,28 @@ class SalesQuoteController extends Controller
         return back()->with('status', __('psales.confirmed', ['number' => $quote->docCode('S-OC')]));
     }
 
+    /** Goods in from the sales order: a purchase order made for this sale has come in completely. */
+    public function received(Request $request, SalesQuote $quote, \App\Models\Purchasing\PurchaseOrder $po): RedirectResponse
+    {
+        abort_unless($request->user()->canUseModule('sales', 2) || $request->user()->canUseModule('purchasing', 2) || $request->user()->canUseModule('warehouse', 2), 403);
+        abort_unless(in_array($quote->status, ['accepted', 'confirmed'], true) && in_array($po->status, ['sent', 'confirmed'], true), 409);
+        abort_unless($po->lines()->whereIn('sales_quote_line_id', $quote->lines()->pluck('id'))->exists(), 404);
+        \App\Services\Purchasing\Purchasing::receive($po->load('lines.item'), [], $request->user());
+        $quote->load('lines');
+
+        return redirect()->to(route('psales.show', $quote).'#goods')->with('status', $quote->allIn() ? __('psales.goods.all_in') : __('psales.goods.received_one', ['number' => $po->number]));
+    }
+
+    public function prepare(Request $request, SalesQuote $quote): RedirectResponse
+    {
+        abort_unless($request->user()->canUseModule('sales', 2) || $request->user()->canUseModule('warehouse', 2), 403);
+        abort_unless($quote->status === 'confirmed' && ! $quote->prepared_at, 409);
+        $d = $request->validate(['handover' => ['required', Rule::in(['pickup', 'delivery'])]], ['handover.required' => __('psales.goods.errors.handover')]);
+        SalesFlow::prepare($quote, $d['handover'], $request->user());
+
+        return redirect()->to(route('psales.show', $quote).'#goods')->with('status', __('psales.goods.prepared_done'));
+    }
+
     public function deliver(Request $request, SalesQuote $quote): RedirectResponse
     {
         abort_unless($quote->status === 'confirmed', 409);

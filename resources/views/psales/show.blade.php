@@ -15,8 +15,10 @@
     @include('partials.flash')
     @include('sales._tabs', ['section' => 'quotes'])
 
-    @php($steps = ['draft', 'approval', 'sent', 'accepted', 'ready', 'confirmed', 'delivered'])
-    @php($now = $q->status === 'draft' ? ($low->isNotEmpty() && $q->needsApproval() ? 'approval' : 'draft') : ($q->status === 'accepted' && $q->datesIn() ? 'ready' : $q->status))
+    @php($steps = ['draft', 'approval', 'sent', 'accepted', 'ready', 'confirmed', 'goods_in', 'prepared', 'delivered'])
+    @php($goods = in_array($q->status, ['accepted', 'confirmed'], true) ? $q->goods() : collect())
+    @php($allIn = $goods->isNotEmpty() && $goods->every(fn ($g) => $g->in))
+    @php($now = $q->status === 'draft' ? ($low->isNotEmpty() && $q->needsApproval() ? 'approval' : 'draft') : ($q->status === 'accepted' && $q->datesIn() ? 'ready' : ($q->status === 'confirmed' ? ($q->prepared_at ? 'prepared' : ($allIn ? 'goods_in' : 'confirmed')) : $q->status)))
     <ol class="ps-flow mt">@foreach ($steps as $i => $s)<li @class(['on' => $s === $now, 'done' => array_search($now, $steps, true) > $i])>{{ __('psales.flow.'.$s) }}</li>@endforeach</ol>
 
     <form method="post" action="{{ route('psales.update', $q) }}" class="card card-flush mt" id="lines">@csrf @method('PUT')
@@ -101,6 +103,53 @@
                     <p class="muted small">{{ __('quotes.labour.none') }}@if (auth()->user()->canUseModule('settings', 2)) <a href="{{ route('settings.labour.index') }}">{{ __('nav.items.labour') }} →</a>@endif</p>
                 @endif
             </details>
+        </section>
+    @endif
+
+    @if ($goods->isNotEmpty())
+        @php($canGoods = auth()->user()->canUseModule('sales', 2) || auth()->user()->canUseModule('purchasing', 2) || auth()->user()->canUseModule('warehouse', 2))
+        <section class="card mt" id="goods">
+            <h2>{{ __('psales.goods.title') }} @if ($q->prepared_at)<span class="pill pill-ok">{{ __('psales.goods.handover.'.$q->handover) }}</span>@elseif ($allIn)<span class="pill pill-ok">{{ __('psales.goods.state_in') }}</span>@else<span class="pill pill-warn">{{ __('psales.goods.state_waiting') }}</span>@endif</h2>
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>{{ __('psales.cols.item') }}</th><th class="num">{{ __('psales.cols.qty') }}</th><th class="num">{{ __('psales.goods.from_stock') }}</th><th class="num">{{ __('psales.goods.ordered') }}</th><th class="num">{{ __('psales.goods.received') }}</th><th>{{ __('psales.goods.po') }}</th><th></th></tr></thead>
+                <tbody>
+                    @foreach ($goods as $g)
+                        <tr>
+                            <td><b>{{ $g->line->name }}</b>@if ($g->line->delivery_date && ! $g->in)<br><small class="muted">{{ __('psales.goods.expected', ['date' => $g->line->delivery_date->format('d/m')]) }}</small>@endif</td>
+                            <td class="num">{{ $g->qty }}</td>
+                            <td class="num">{{ $g->stock ?: '—' }}</td>
+                            <td class="num">{{ $g->ordered ?: '—' }}</td>
+                            <td class="num">{{ $g->ordered ? $g->received : '—' }}</td>
+                            <td>@foreach ($g->pos as $po)<a href="{{ route('purchasing.po', $po) }}">{{ $po->number }}</a><br>@endforeach</td>
+                            <td>@if ($g->in)<span class="pill pill-ok">{{ __('psales.goods.in') }}</span>@elseif ($g->received)<span class="pill pill-warn">{{ __('psales.goods.partly') }}</span>@else<span class="pill pill-off">{{ $g->ordered || $g->stock ? __('psales.goods.waiting') : __('psales.goods.not_ordered') }}</span>@endif</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table></div>
+            @php($openPos = $goods->flatMap(fn ($g) => $g->pos)->unique('id')->filter(fn ($po) => in_array($po->status, ['sent', 'confirmed'], true)))
+            @if ($canGoods && $openPos->isNotEmpty())
+                <div class="goods-actions">
+                    <span class="muted small">{{ __('psales.goods.came_in') }}</span>
+                    @foreach ($openPos as $po)
+                        <form method="post" action="{{ route('psales.received', [$q, $po]) }}">@csrf<button class="btn btn-sm" type="submit">{{ __('psales.goods.receive_all', ['number' => $po->number, 'supplier' => $po->supplier?->name]) }}</button></form>
+                    @endforeach
+                    <small class="muted">{{ __('psales.goods.partial_hint') }}</small>
+                </div>
+            @endif
+            @if ($q->status === 'confirmed' && $allIn && ! $q->prepared_at && $canGoods)
+                <form method="post" action="{{ route('psales.prepare', $q) }}" class="goods-prepare">@csrf
+                    <p><b>{{ __('psales.goods.ready_to_prepare') }}</b> <a href="{{ route('psales.print', [$q, 'pick']) }}" target="_blank" rel="noopener">{{ __('psales.goods.print_pick', ['number' => $q->docCode('S-PICK')]) }}</a></p>
+                    <fieldset class="tr-pick" aria-label="{{ __('psales.goods.how') }}">
+                        @foreach (['pickup', 'delivery'] as $h)<label class="check"><input type="radio" name="handover" value="{{ $h }}" required> {{ __('psales.goods.handover.'.$h) }}</label>@endforeach
+                    </fieldset>
+                    @error('handover')<small class="error">{{ $message }}</small>@enderror
+                    <div><button class="primary" type="submit">{{ __('psales.goods.prepare_go') }}</button></div>
+                </form>
+            @elseif ($q->status === 'accepted' && $allIn)
+                <p class="muted small">{{ __('psales.goods.confirm_first', ['number' => $q->docCode('S-OC')]) }}</p>
+            @elseif ($q->prepared_at)
+                <p class="small">{{ __('psales.goods.prepared_by', ['name' => $q->preparedBy?->name ?? '—', 'date' => $q->prepared_at->format('d/m/Y H:i')]) }} <a href="{{ route('psales.print', [$q, 'dn']) }}" target="_blank" rel="noopener">{{ $q->docCode('S-DN') }}</a></p>
+            @endif
         </section>
     @endif
 
@@ -202,7 +251,7 @@
                         @unless ($q->datesIn())<small class="muted">{{ __('psales.oc_wait') }}</small>@endunless
                     @endif
                     @if ($q->status === 'confirmed')
-                        <form method="post" action="{{ route('psales.deliver', $q) }}">@csrf<button class="primary" type="submit">{{ __('psales.mark_delivered') }}</button></form>
+                        <form method="post" action="{{ route('psales.deliver', $q) }}">@csrf<button @class(['primary' => $q->prepared_at, 'btn' => ! $q->prepared_at]) type="submit">{{ __('psales.mark_delivered') }}</button></form>
                         <small class="muted">{{ __('psales.deliver_hint') }}</small>
                     @endif
                     @if (in_array($q->status, ['draft', 'sent'], true))

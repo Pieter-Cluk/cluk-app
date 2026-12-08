@@ -171,5 +171,19 @@ class PreInvoiceTest extends TestCase
         $this->actingAs($boss)->post('/pre-invoicing/make/rental/'.$o->id)->assertRedirect();
         $this->actingAs($boss)->get('/pre-invoicing')->assertDontSee('Ready for pre-invoicing');
         $this->actingAs($sales)->get(route('orders.show', $o))->assertDontSee('Next step: send it to pre-invoicing below');
+
+        // Cancelled because nothing is invoiced (internal job): completed without invoice, not "ready" again.
+        $pf = PreInvoice::where('source_type', 'rental')->where('source_id', $o->id)->firstOrFail();
+        $acc = $this->as('finance');
+        $this->actingAs($acc)->post('/pre-invoicing/'.$pf->id.'/cancel', [])->assertSessionHasErrors('reason');
+        $this->actingAs($acc)->post('/pre-invoicing/'.$pf->id.'/cancel', ['reason' => 'Internal job for Afrit 6'])->assertRedirect();
+        $this->assertSame(['cancelled', 'Internal job for Afrit 6'], [$pf->fresh()->status, $pf->fresh()->no_invoice_reason]);
+        $this->actingAs($boss)->get('/pre-invoicing')->assertDontSee('R-OC-2026-0102');
+        $this->actingAs($boss)->get('/dashboard')->assertDontSee('Orders to pre-invoice');
+        $this->actingAs($sales)->get(route('orders.show', $o))->assertOk()->assertSee(__('finance.no_invoice.done'))->assertSee('Internal job for Afrit 6')->assertSee(__('finance.no_invoice.after_all'));
+
+        // Invoiced after all: a new proforma.
+        $this->actingAs($boss)->post('/pre-invoicing/make/rental/'.$o->id)->assertRedirect();
+        $this->assertSame(1, PreInvoice::where('source_type', 'rental')->where('source_id', $o->id)->where('status', 'check')->count());
     }
 }

@@ -163,9 +163,21 @@ class ProductSalesTest extends TestCase
         $this->assertSame('confirmed', $q->fresh()->status);
         Notification::assertSentTo(new AnonymousNotifiable, Confirmation::class, fn ($n) => str_contains($n->subject, 'S-OC-'));
 
-        // Goods in: stock 6 + 4; delivered: stock 0.
-        $this->actingAs($buyer)->post('/purchasing/orders/'.$po->id.'/receive', ['qty' => [$poLine->id => 4]]);
+        // Waiting for goods; then goods in from the sales order itself: stock 6 + 4.
+        $this->actingAs($elke)->get('/sales/sales-quotes/'.$q->id)->assertOk()->assertSee(__('psales.goods.title'))->assertSee(__('psales.goods.state_waiting'))
+            ->assertSee(__('psales.goods.receive_all', ['number' => $po->number, 'supplier' => $a->name]));
+        $this->actingAs($elke)->post('/sales/sales-quotes/'.$q->id.'/prepare', ['handover' => 'pickup'])->assertSessionHasErrors('prepare');
+        $this->actingAs($elke)->post('/sales/sales-quotes/'.$q->id.'/received/'.$po->id)->assertSessionHasNoErrors()->assertSessionHas('status', __('psales.goods.all_in'));
         $this->assertSame([10, 'received'], [$item->fresh()->stock_qty, $po->fresh()->status]);
+        $this->actingAs($elke)->get('/dashboard?who=all')->assertSee(__('dashboard.tasks.sales_prepare'));
+
+        // Prepared for pick-up: ready for the customer.
+        $this->actingAs($elke)->get('/sales/sales-quotes/'.$q->id)->assertOk()->assertSee(__('psales.goods.ready_to_prepare'));
+        $this->actingAs($elke)->post('/sales/sales-quotes/'.$q->id.'/prepare', [])->assertSessionHasErrors('handover');
+        $this->actingAs($elke)->post('/sales/sales-quotes/'.$q->id.'/prepare', ['handover' => 'pickup'])->assertSessionHasNoErrors();
+        $this->assertSame(['pickup', $elke->id], [$q->fresh()->handover, $q->fresh()->prepared_by_id]);
+        $this->actingAs($elke)->get('/sales/sales-quotes?tab=confirmed')->assertOk()->assertSee(__('psales.goods.handover.pickup'));
+        $this->actingAs($elke)->get('/dashboard?who=all')->assertSee(__('dashboard.tasks.sales_deliver'));
         $this->actingAs($buyer)->post('/purchasing/orders/'.$po->id.'/invoice', ['amount' => '314.00']);
         $this->assertTrue($po->fresh()->invoiceDiffers());
         $this->actingAs($elke)->post('/sales/sales-quotes/'.$q->id.'/deliver');

@@ -113,7 +113,13 @@
                                 <div><button class="btn" type="submit">{{ __('finance.back_go') }}</button></div>
                             </form>
                         </details>
-                        <details class="mt"><summary>{{ __('finance.cancel') }}</summary><form method="post" action="{{ route('finance.cancel', $sel) }}" class="mt">@csrf<button class="btn btn-danger" type="submit">{{ __('finance.cancel_go') }}</button></form></details>
+                        <details class="mt" @if ($errors->has('reason')) open @endif><summary>{{ __('finance.cancel') }}</summary>
+                            <p class="muted small">{{ __('finance.no_invoice.hint') }}</p>
+                            <form method="post" action="{{ route('finance.cancel', $sel) }}" class="stack-sm">@csrf
+                                <input name="reason" required maxlength="500" value="{{ old('reason') }}" placeholder="{{ __('finance.no_invoice.placeholder') }}" aria-label="{{ __('finance.no_invoice.placeholder') }}">
+                                @error('reason')<small class="error">{{ $message }}</small>@enderror
+                                <div><button class="btn btn-danger" type="submit">{{ __('finance.cancel_go') }}</button></div>
+                            </form></details>
                     </section>
                 @elseif ($sel->status === 'back')
                     <section class="card">

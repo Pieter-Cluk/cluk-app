@@ -234,4 +234,12 @@ return [
         'badge' => 'Sin deal',
         'edit' => 'Cambiar',
     ],
+    'no_invoice' => [
+        'reason_needed' => 'Indique por qué no se factura nada.',
+        'hint' => '¿Nada que facturar (trabajo interno, gratuito, …)? Indique el motivo: el trabajo cuenta como terminado sin factura y sale de la lista por facturar. Aún puede facturarlo más tarde desde el trabajo.',
+        'placeholder' => '¿Por qué sin factura? (p. ej. trabajo interno para Afrit 6)',
+        'done' => 'Terminado · sin factura',
+        'by' => ':number cancelado por :name el :date',
+        'after_all' => 'Facturar igualmente',
+    ],
 ];

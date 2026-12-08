@@ -134,6 +134,18 @@ class SalesFlow
         SalesMails::confirmed($q->fresh(['lines', 'contact', 'owner']), $by);
     }
 
+    /** Everything is in and picked: ready for the customer to pick up, or for us to deliver. */
+    public static function prepare(SalesQuote $q, string $handover, User $by): void
+    {
+        $q->load('lines');
+        if (! $q->allIn()) {
+            throw ValidationException::withMessages(['prepare' => __('psales.goods.errors.not_in')]);
+        }
+        $q->update(['prepared_at' => now(), 'prepared_by_id' => $by->id, 'handover' => $handover]);
+        AuditLog::record('psales.prepared', $q, ['handover' => $handover], $by);
+        $q->deal?->log('system', __('psales.goods.log_prepared', ['code' => $q->docCode('S-PICK'), 'how' => __('psales.goods.handover.'.$handover)]), $by);
+    }
+
     /** Handed over: the stock goes down. */
     public static function deliver(SalesQuote $q, User $by): void
     {

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 #[Fillable([
     'number', 'source_type', 'source_id', 'source_code', 'module', 'company_id', 'member_id', 'made_by_id', 'owner_id', 'description', 'status',
     'lines', 'vat_code', 'vat_rate_bp', 'net_cents', 'cost_cents', 'vat_cents', 'gross_cents', 'po_number', 'payment_days', 'service_date', 'checks',
-    'override_by_id', 'back_note', 'sent_at', 'sent_by_id', 'invoice_number', 'invoice_date', 'due_date', 'paid_at',
+    'override_by_id', 'back_note', 'sent_at', 'sent_by_id', 'invoice_number', 'invoice_date', 'due_date', 'paid_at', 'no_invoice_reason', 'cancelled_by_id', 'cancelled_at',
 ])]
 class PreInvoice extends Model
 {
@@ -26,9 +26,14 @@ class PreInvoice extends Model
     protected function casts(): array
     {
         return [
-            'lines' => 'array', 'checks' => 'array', 'service_date' => 'date', 'invoice_date' => 'date', 'due_date' => 'date', 'sent_at' => 'datetime', 'paid_at' => 'datetime', 'okioki_sent_at' => 'datetime',
+            'lines' => 'array', 'checks' => 'array', 'service_date' => 'date', 'invoice_date' => 'date', 'due_date' => 'date', 'sent_at' => 'datetime', 'paid_at' => 'datetime', 'okioki_sent_at' => 'datetime', 'cancelled_at' => 'datetime',
             'net_cents' => 'integer', 'cost_cents' => 'integer', 'vat_cents' => 'integer', 'gross_cents' => 'integer', 'vat_rate_bp' => 'integer', 'payment_days' => 'integer',
         ];
+    }
+
+    public function cancelledBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'cancelled_by_id');
     }
 
     public function company(): BelongsTo

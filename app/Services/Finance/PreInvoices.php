@@ -40,7 +40,8 @@ class PreInvoices
     /** Approved rental orders that have no pre-invoice yet: ready to be sent to pre-invoicing. */
     public static function readyRental()
     {
-        $made = PreInvoice::where('source_type', 'rental')->where('status', '!=', 'cancelled')->pluck('source_id');
+        // An order with a proforma, or completed without invoice (proforma cancelled with a reason), is not "ready" any more.
+        $made = PreInvoice::where('source_type', 'rental')->where(fn ($q) => $q->where('status', '!=', 'cancelled')->orWhereNotNull('no_invoice_reason'))->pluck('source_id');
 
         return Order::with(['company', 'contact', 'handedBy'])->where('status', 'approved')->whereNotIn('id', $made)->orderBy('use_until')->get();
     }
