@@ -14,10 +14,11 @@
     <form method="get" class="filters">
         @if ($view === 'closed')<input type="hidden" name="view" value="closed">@endif
         <nav class="chips">
-            <a href="{{ route('deals.index', array_filter(['view' => $view === 'closed' ? 'closed' : null, 'owner' => $owner])) }}" @class(['chip', 'chip-on' => ! $module])>{{ __('deals.all_modules') }}</a>
+            @php($keepR = $view === 'closed' && $result !== 'active' ? $result : null)
             @foreach (\App\Models\Sales\Deal::MODULES as $m)
-                <a href="{{ route('deals.index', array_filter(['module' => $m, 'view' => $view === 'closed' ? 'closed' : null, 'owner' => $owner])) }}" @class(['chip', 'chip-on' => $module === $m])>{{ __('deals.modules.'.$m) }}</a>
+                <a href="{{ route('deals.index', array_filter(['module' => $m, 'view' => $view === 'closed' ? 'closed' : null, 'owner' => $owner, 'r' => $keepR])) }}" @class(['chip', 'chip-on' => $module === $m])>{{ __('deals.modules.'.$m) }}</a>
             @endforeach
+            <a href="{{ route('deals.index', array_filter(['view' => $view === 'closed' ? 'closed' : null, 'owner' => $owner, 'r' => $keepR])) }}" @class(['chip', 'chip-on' => ! $module])>{{ __('deals.all_modules') }}</a>
         </nav>
         @if ($module)<input type="hidden" name="module" value="{{ $module }}">@endif
         <select name="owner" onchange="this.form.submit()" aria-label="{{ __('deals.fields.owner_id') }}">
@@ -28,6 +29,12 @@
     </form>
 
     @if ($view === 'closed')
+        <nav class="chips mt-sm" aria-label="{{ __('deals.result') }}">
+            @foreach ([...\App\Http\Controllers\Sales\DealController::RESULTS, 'all'] as $r)
+                <a href="{{ route('deals.index', array_filter(['view' => 'closed', 'module' => $module, 'owner' => $owner, 'r' => $r === 'active' ? null : $r])) }}" @class(['chip', 'chip-on' => $result === $r])>{{ __('deals.results.'.$r) }}@if ($r === 'active' && $activeCount) <span class="pill pill-warn">{{ $activeCount }}</span>@endif</a>
+            @endforeach
+        </nav>
+        @if ($result === 'active')<p class="muted small">{{ __('deals.results.active_hint') }}</p>@endif
         <section class="card card-flush">
             <div class="table-wrap">
                 <table class="table">
@@ -38,12 +45,13 @@
                                 <td><a href="{{ route('deals.show', $d) }}"><b>{{ $d->title }}</b></a><br><small class="muted">{{ $d->number }}</small></td>
                                 <td>{{ $d->customerName() }}</td>
                                 <td>{{ __('deals.modules.'.$d->module) }}</td>
-                                <td><span @class(['pill', 'pill-ok' => $d->stage === 'won', 'pill-danger' => $d->stage === 'lost', 'pill-off' => $d->stage === 'disqualified'])>{{ __('deals.stages.'.$d->stage) }}</span>@if ($d->lost_reason) <small class="muted">{{ __('deals.lost_reasons.'.$d->lost_reason) }}</small>@endif</td>
+                                <td><span @class(['pill', 'pill-ok' => $d->stage === 'won', 'pill-danger' => $d->stage === 'lost', 'pill-off' => $d->stage === 'disqualified'])>{{ __('deals.stages.'.$d->stage) }}</span>@if ($d->lost_reason) <small class="muted">{{ __('deals.lost_reasons.'.$d->lost_reason) }}</small>@endif
+                                    @foreach ($todo[$d->id] ?? [] as $k)<span class="pill pill-warn">{{ __('deals.todo.'.$k) }}</span> @endforeach</td>
                                 <td class="num nowrap">{{ $eur($d->value_cents) }}</td>
                                 <td class="nowrap muted">{{ $d->closed_at?->format('d/m/Y') }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="muted">{{ __('deals.none_closed') }}</td></tr>
+                            <tr><td colspan="6" class="muted">{{ $result === 'active' ? __('deals.results.none_active') : __('deals.none_closed') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

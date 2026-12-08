@@ -64,6 +64,23 @@ class DealsTest extends TestCase
         $this->assertSame(110000, Deal::open()->get()->sum(fn ($d) => $d->weightedCents()));
     }
 
+    public function test_closed_deals_show_still_active_first_and_all_last(): void
+    {
+        $sales = $this->as('sales');
+        $company = \App\Models\Company::create(['name' => 'Demo Theatre vzw', 'is_customer' => true, 'is_supplier' => false, 'vat_regime' => 'auto', 'language' => 'en']);
+        $busy = $this->deal(['title' => 'Won but not invoiced', 'stage' => 'won', 'closed_at' => now(), 'company_id' => $company->id]);
+        \App\Models\ProductSales\SalesQuote::create(['number' => \App\Models\ProductSales\SalesQuote::nextNumber(), 'status' => 'confirmed', 'company_id' => $company->id, 'deal_id' => $busy->id, 'title' => 'Mics', 'language' => 'en']);
+        $this->deal(['title' => 'Won and nothing left', 'stage' => 'won', 'closed_at' => now()]);
+        $this->deal(['title' => 'Went elsewhere', 'stage' => 'lost', 'lost_reason' => 'price', 'closed_at' => now()]);
+
+        $page = $this->actingAs($sales)->get('/sales?view=closed')->assertOk()
+            ->assertSee('Won but not invoiced')->assertSee('to deliver')->assertSee('to invoice')
+            ->assertDontSee('Won and nothing left')->assertDontSee('Went elsewhere')->getContent();
+        $this->assertLessThan(strrpos($page, '>All<'), strpos($page, 'Still active'));
+        $this->actingAs($sales)->get('/sales?view=closed&r=all')->assertOk()->assertSee('Won and nothing left')->assertSee('Went elsewhere');
+        $this->actingAs($sales)->get('/sales?view=closed&r=lost')->assertOk()->assertSee('Went elsewhere')->assertDontSee('Won but not invoiced');
+    }
+
     public function test_access_by_level(): void
     {
         $deal = $this->deal();

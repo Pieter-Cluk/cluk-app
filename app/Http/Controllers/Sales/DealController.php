@@ -21,6 +21,9 @@ use Illuminate\View\View;
  */
 class DealController extends Controller
 {
+    /** Filters of the closed deals, in this order; "all" comes last. */
+    public const RESULTS = ['active', 'won', 'lost', 'disqualified'];
+
     public function index(Request $request): View
     {
         $me = $request->user();
@@ -40,9 +43,23 @@ class DealController extends Controller
             $columns[$stage] = ['deals' => $deals, 'sum' => $deals->sum('value_cents'), 'weighted' => $deals->sum(fn ($d) => $d->weightedCents())];
         }
 
+        // Closed deals: "Still active" first (won, but the job or the invoicing is not finished), "All" last.
+        $result = in_array($request->query('r'), [...self::RESULTS, 'all'], true) ? $request->query('r') : 'active';
+        $closed = null;
+        $todo = [];
+        $activeCount = 0;
+        if ($view === 'closed') {
+            $todo = \App\Services\Sales\WonDeals::todo((clone $base)->where('stage', 'won')->get());
+            $activeCount = count($todo);
+            $closed = (clone $base)->whereIn('stage', Deal::CLOSED)
+                ->when($result === 'active', fn ($q) => $q->whereIn('id', array_keys($todo)))
+                ->when(in_array($result, Deal::CLOSED, true), fn ($q) => $q->where('stage', $result))
+                ->latest('closed_at')->paginate(50)->withQueryString();
+        }
+
         return view('sales.deals.index', [
             'columns' => $columns,
-            'closed' => $view === 'closed' ? (clone $base)->whereIn('stage', Deal::CLOSED)->latest('closed_at')->paginate(50)->withQueryString() : null,
+            'closed' => $closed, 'result' => $result, 'todo' => $todo, 'activeCount' => $activeCount,
             'view' => $view, 'module' => $module, 'owner' => $owner,
             'owners' => $this->owners(),
             'incomingCount' => IncomingMessage::where('status', 'new')->count(),
