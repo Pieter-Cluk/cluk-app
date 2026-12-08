@@ -103,6 +103,8 @@ class DashboardController extends Controller
                 'dots' => collect(SalesTask::LEVELS)->mapWithKeys(fn ($l) => [$l => (int) ($byLevel[$l] ?? 0)])->filter()->all()];
             $t[] = ['n' => IncomingMessage::where('status', 'new')->count(), 'key' => 'incoming', 'url' => route('incoming.index'), 'tone' => 'warn'];
             $t[] = ['n' => \App\Services\Website\TeamChats::waitingCount(), 'key' => 'chats', 'url' => route('chats.index'), 'tone' => 'urgent'];
+            $t[] = ['n' => \App\Models\Website\Chat::where('status', 'bot')->where('last_message_at', '>=', now()->subMinutes(\App\Services\Website\HotContacts::LIVE_MINUTES))->count(),
+                'key' => 'clukie_live', 'url' => route('chats.index', ['tab' => 'bot']), 'tone' => 'urgent'];
             $t[] = ['n' => Deal::open()->when($who === 'me', fn ($q) => $q->where('owner_id', $u->id))->where('check_date', true)->whereNotNull('event_start')->where('event_start', '<=', today()->addDays(14))->count(), 'key' => 'deals_soon', 'url' => route('deals.index'), 'tone' => 'info'];
             $t[] = ['n' => Quote::whereIn('status', ['change'])->when($who === 'me', fn ($q) => $q->where('owner_id', $u->id))->count(), 'key' => 'quote_changes', 'url' => route('quotes.index'), 'tone' => 'warn'];
         }
@@ -173,8 +175,20 @@ class DashboardController extends Controller
             $t[] = ['n' => ($who === 'me' && ! $u->canUseModule('preinvoice', 2) ? $ready->where('handed_by_id', $u->id) : $ready)->count(), 'key' => 'to_invoice', 'url' => route('finance.index').'#ready', 'tone' => 'info'];
         }
 
-        return array_values(array_filter($t, fn ($x) => $x['n'] > 0 || ! empty($x['note'])));
+        // Priority: a customer in touch is hot and comes first, then what is late or blocks work, then the rest.
+        $t = array_map(function ($x) {
+            $x['prio'] = in_array($x['key'], self::CUSTOMER_TASKS, true) ? 'hot' : ($x['tone'] === 'info' ? 'normal' : 'high');
+
+            return $x;
+        }, array_values(array_filter($t, fn ($x) => $x['n'] > 0 || ! empty($x['note']))));
+        $rank = ['hot' => 0, 'high' => 1, 'normal' => 2];
+        usort($t, fn ($a, $b) => $rank[$a['prio']] <=> $rank[$b['prio']]);
+
+        return $t;
     }
+
+    /** Tasks where a customer is waiting for us: always on top, in red. */
+    public const CUSTOMER_TASKS = ['chats', 'clukie_live', 'incoming', 'quote_changes', 'venue_requests', 'afrit6_confirm'];
 
     /** Today in motion: what goes out, comes back, and today's bookings. */
     private function motion(User $u, string $type, string $tab): array

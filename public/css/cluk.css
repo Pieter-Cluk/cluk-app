@@ -1306,3 +1306,60 @@ details.card[open]>summary{margin-bottom:12px}
 @media (max-width:640px){.pick-table .hide-sm{display:none}}
 .ph-ahead{margin:4px 0 8px}.ph-ahead summary{cursor:pointer;font-weight:600;padding:10px 0}
 .ph-spot{display:grid;gap:6px;margin:10px 0}.ph-spot-row{display:flex;gap:8px}.ph-spot-row input{flex:1;min-width:0}
+
+/* ---------- Buttons that look like buttons: a clear edge, green text, a shadow and a hover ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid color-mix(in srgb,var(--brand-strong) 45%,var(--line));color:var(--brand-strong);font-weight:600;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08);transition:background .12s,border-color .12s,box-shadow .12s}
+.btn:hover{background:var(--brand-tint);border-color:var(--brand);box-shadow:0 2px 6px rgba(0,0,0,.10)}
+.btn:active,.primary:active{transform:translateY(1px);box-shadow:none}
+.btn:focus-visible,.primary:focus-visible,.linkbtn:focus-visible,.quick-btn:focus-visible,.db-task:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent);outline-offset:2px}
+.primary{box-shadow:0 1px 3px rgba(0,0,0,.18);transition:background .12s,box-shadow .12s}
+.primary:hover{background:var(--brand-strong);box-shadow:0 3px 8px rgba(0,0,0,.18)}
+:root[data-theme="dark"] .primary:hover{background:color-mix(in srgb,var(--brand) 85%,#fff)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .primary:hover{background:color-mix(in srgb,var(--brand) 85%,#fff)}}
+.btn.btn-danger{color:var(--danger-text);border-color:var(--danger-text);background:var(--surface)}
+.btn.btn-danger:hover{background:var(--danger-bg)}
+.btn.btn-ghost{border-color:transparent;background:transparent;box-shadow:none;color:var(--muted);font-weight:500}
+.btn.btn-ghost:hover{background:var(--surface-subtle);color:var(--ink)}
+.btn.is-off,.btn:disabled{box-shadow:none}
+.p-right .btn{color:#fff;box-shadow:none}
+.p-right .btn:hover{background:rgba(255,255,255,.12)}
+.linkbtn{font-weight:600}
+.linkbtn:hover{text-decoration:underline;text-underline-offset:3px}
+.table td a:not(.btn):not(.primary):not(.pill){font-weight:600;text-decoration:none}
+.table td a:not(.btn):not(.primary):not(.pill):hover{text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- Dashboard: quick start ---------- */
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px;margin:0 0 18px}
+.quick-btn{display:flex;gap:10px;align-items:center;padding:12px 14px;border:1px solid color-mix(in srgb,var(--brand-strong) 30%,var(--line));border-radius:10px;background:var(--surface);color:var(--ink);text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.06);transition:background .12s,border-color .12s,transform .12s}
+.quick-btn:hover{border-color:var(--brand);background:var(--brand-tint);transform:translateY(-1px)}
+.quick-btn b{display:block;font-size:14px;color:var(--brand-strong)}
+.quick-btn small{display:block;font-size:12px;color:var(--muted)}
+.quick-ic{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--brand);color:var(--on-brand)}
+.quick-ic svg{width:18px;height:18px}
+
+/* ---------- Dashboard: tasks by priority ---------- */
+.db-prio{margin:14px 0 4px;font-size:10px;letter-spacing:1.4px;font-weight:800;text-transform:uppercase;color:var(--muted)}
+.db-prio:first-of-type{margin-top:4px}
+.db-prio-hot{color:var(--danger-text)}
+.db-prio-high{color:var(--warning-text)}
+.db-task{border-radius:8px;transition:background .12s}
+.db-task:hover{background:var(--surface-subtle)}
+.db-task>span:not(.db-go){flex:1}
+.db-go{font-size:22px;line-height:1;color:var(--muted);padding:0 4px}
+.db-task:hover .db-go{color:var(--brand-strong)}
+.db-hot{background:var(--danger-bg);border:2px solid var(--danger-text);border-radius:10px;padding:10px 12px;margin:6px 0}
+.db-hot b{background:var(--danger-text);color:#fff}
+.db-hot span>small{color:var(--danger-text)}
+.db-hot .db-go{color:var(--danger-text)}
+.db-hot:hover{background:color-mix(in srgb,var(--danger-bg) 70%,var(--danger-text) 12%)}
+
+/* ---------- Customer waiting: a red strip on every page ---------- */
+.hot-bar{position:sticky;top:72px;z-index:9;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 32px;background:var(--danger-text);color:#fff}
+.hot-title{font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.hot-dot{width:10px;height:10px;border-radius:50%;background:#fff;animation:hot-pulse 1.6s ease-in-out infinite}
+@keyframes hot-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}50%{box-shadow:0 0 0 6px rgba(255,255,255,0)}}
+.hot-item{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:600;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);border-radius:20px;padding:5px 12px}
+.hot-item:hover{background:rgba(255,255,255,.26)}
+.hot-go{font-weight:800}
+@media (max-width:720px){.hot-bar{padding:10px 16px}}
+@media (prefers-reduced-motion:reduce){.hot-dot{animation:none}}

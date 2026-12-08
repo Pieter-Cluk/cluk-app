@@ -132,7 +132,7 @@
 
             @if ($canWork)
                 <section class="card">
-                    <details @if (! $selected || $errors->has('subject')) open @endif>
+                    <details id="log" @if (! $selected || $errors->has('subject') || request()->query('log')) open @endif>
                         <summary><b>{{ __('deals.incoming.log') }}</b></summary>
                         <p class="muted small">{{ __('deals.incoming.log_hint') }}</p>
                         <form method="post" action="{{ route('incoming.store') }}" class="stack-sm">

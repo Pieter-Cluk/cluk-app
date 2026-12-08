@@ -42,6 +42,27 @@ class TeamChatTest extends TestCase
         return $c;
     }
 
+    public function test_customers_in_touch_are_hot_on_every_page_and_first_in_the_tasks(): void
+    {
+        $sales = $this->user('sales');
+        $chat = $this->chat(); // talking to Clukie right now
+        // Live with Clukie: red strip on any page, and the hot group comes first on the dashboard.
+        $this->actingAs($sales, 'web')->get(route('quotes.index'))->assertOk()->assertSee('hot-bar', false)->assertSee('1 visitor is chatting with Clukie now');
+        $page = $this->actingAs($sales, 'web')->get('/dashboard')->assertOk()->assertSee('Customer · act now')->assertSee('Chatting with Clukie now')->assertSee('quick-btn', false)->assertSee('New company');
+        $html = $page->getContent();
+        $this->assertLessThan(strpos($html, 'db-prio-normal') ?: PHP_INT_MAX, strpos($html, 'db-prio-hot'));
+        // Handed over: waiting for a person, and the poll answers with the strip.
+        Clukie::toTeam($chat, 'Wants a price');
+        $this->actingAs($sales, 'web')->getJson(route('hot'))->assertOk()->assertJsonPath('waiting', 1)->assertJsonPath('urls.waiting', route('chats.show', $chat));
+        // Old chat, nothing new: no strip.
+        $chat->forceFill(['status' => 'closed', 'last_message_at' => now()->subHour()])->save();
+        \App\Models\Sales\IncomingMessage::query()->update(['status' => 'dismissed']);
+        $this->actingAs($sales, 'web')->getJson(route('hot'))->assertOk()->assertJsonPath('total', 0);
+        $this->actingAs($sales, 'web')->get(route('quotes.index'))->assertOk()->assertDontSee('class="hot-bar"', false);
+        // Without sales work rights: no strip at all.
+        $this->actingAs($this->user('warehouse'), 'web')->getJson(route('hot'))->assertOk()->assertJsonPath('total', 0);
+    }
+
     public function test_a_handed_over_chat_is_answered_by_the_team_and_closed(): void
     {
         Notification::fake();

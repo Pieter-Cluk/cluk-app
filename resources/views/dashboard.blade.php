@@ -10,7 +10,7 @@
             <p class="muted">{{ __('nav.today') }}</p>
         </div>
         <details class="db-new">
-            <summary class="primary">+ {{ __('nav.new_request') }}</summary>
+            <summary class="btn">{{ __('dashboard.quick.more') }}</summary>
             <div class="db-new-menu">
                 <b class="db-new-title">{{ __('dashboard.new.title') }}</b>
                 @php($groups = [
@@ -45,6 +45,24 @@
         </details>
     </div>
     @include('partials.flash')
+
+    @php($quick = array_filter([
+        $can('companies', 2) ? ['companies.create', 'company', 'building'] : null,
+        $can('sales', 2) ? ['deals.create', 'rental_quote', 'doc'] : null,
+        $can('sales', 2) && Route::has('psales.create') ? ['psales.create', 'sales_quote', 'tag'] : null,
+        $can('preinvoice', 2) ? ['finance.direct.create', 'invoice', 'invoice'] : null,
+        $can('sales', 2) ? ['incoming.index', 'contact', 'message', '#log'] : null,
+        $can('purchasing', 2) && Route::has('purchasing.create') ? ['purchasing.create', 'purchase', 'cart'] : null,
+        $can('factory', 2) ? ['factory.create', 'venue', 'stage'] : null,
+        $can('todos') ? ['todos.index', 'task', 'check', '#add'] : null,
+    ], fn ($x) => $x && Route::has($x[0])))
+    @if ($quick)
+        <nav class="quick" aria-label="{{ __('dashboard.quick.title') }}">
+            @foreach ($quick as $qa)
+                <a class="quick-btn" href="{{ route($qa[0]) }}{{ $qa[3] ?? '' }}"><span class="quick-ic"><x-icon :name="$qa[2]"/></span><span><b>{{ __('dashboard.quick.items.'.$qa[1]) }}</b><small>{{ __('dashboard.quick.items.'.$qa[1].'_s') }}</small></span></a>
+            @endforeach
+        </nav>
+    @endif
 
     @if ($kpi)
         <div class="tiles">
@@ -116,8 +134,13 @@
                 <div class="card-head"><h2>{{ __('nav.your_tasks') }}</h2>
                     <nav class="chips"><a @class(['chip', 'chip-on' => $who === 'me']) href="{{ $q('who', 'me') }}">{{ __('dashboard.mine') }}</a><a @class(['chip', 'chip-on' => $who === 'all']) href="{{ $q('who', 'all') }}">{{ __('dashboard.everyone') }}</a></nav>
                 </div>
+                @php($lastPrio = null)
                 @forelse ($tasks as $t)
-                    <a class="db-task db-{{ $t['tone'] }}" href="{{ $t['url'] }}"><b>{{ $t['n'] }}</b><span>{{ __('dashboard.tasks.'.$t['key']) }}@if (! empty($t['dots']))<span class="st-dots">@foreach ($t['dots'] as $lvl => $n)<span title="{{ __('salestasks.levels.'.$lvl) }}"><i class="st-dot st-{{ $lvl }}"></i>{{ $n }}</span>@endforeach</span>@endif<small class="muted">{{ __('dashboard.tasks.'.$t['key'].'_s') }}@if (! empty($t['late'])) · <b class="txt-warn">{{ trans_choice('dashboard.tasks.late', $t['late'], ['n' => $t['late']]) }}</b>@endif @if (! empty($t['note']))<br><i>{{ $t['note'] }}</i>@endif</small></span></a>
+                    @if ($t['prio'] !== $lastPrio)
+                        <div class="db-prio db-prio-{{ $t['prio'] }}">{{ __('dashboard.prio.'.$t['prio']) }}</div>
+                        @php($lastPrio = $t['prio'])
+                    @endif
+                    <a @class(['db-task', 'db-'.$t['tone'], 'db-hot' => $t['prio'] === 'hot']) href="{{ $t['url'] }}"><b>{{ $t['n'] }}</b><span>{{ __('dashboard.tasks.'.$t['key']) }}@if (! empty($t['dots']))<span class="st-dots">@foreach ($t['dots'] as $lvl => $n)<span title="{{ __('salestasks.levels.'.$lvl) }}"><i class="st-dot st-{{ $lvl }}"></i>{{ $n }}</span>@endforeach</span>@endif<small class="muted">{{ __('dashboard.tasks.'.$t['key'].'_s') }}@if (! empty($t['late'])) · <b class="txt-warn">{{ trans_choice('dashboard.tasks.late', $t['late'], ['n' => $t['late']]) }}</b>@endif @if (! empty($t['note']))<br><i>{{ $t['note'] }}</i>@endif</small></span><span class="db-go" aria-hidden="true">›</span></a>
                 @empty
                     <p class="muted">{{ __('nav.no_tasks') }}</p>
                 @endforelse

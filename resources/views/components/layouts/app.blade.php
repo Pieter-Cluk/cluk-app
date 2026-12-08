@@ -17,6 +17,7 @@
 <script src="{{ asset('js/pick.js') }}?v={{ @filemtime(public_path('js/pick.js')) }}" defer></script>
 <script src="{{ asset('js/suggest.js') }}?v={{ @filemtime(public_path('js/suggest.js')) }}" defer></script>
 <script src="{{ asset('js/top-search.js') }}?v={{ @filemtime(public_path('js/top-search.js')) }}" defer></script>
+<script src="{{ asset('js/hot.js') }}?v={{ @filemtime(public_path('js/hot.js')) }}" defer></script>
 </head>
 <body @class(['density-compact' => $user?->density === 'compact'])>
 <div class="app">
@@ -78,6 +79,10 @@
                 </details>
             </div>
         </header>
+        @php($hot = $user ? \App\Services\Website\HotContacts::for($user) : null)
+        @if ($hot !== null)
+            <div id="hot" data-url="{{ route('hot') }}" data-total="{{ $hot['total'] }}">@include('partials.hot-bar', ['hot' => $hot])</div>
+        @endif
         <div class="content">
             {{ $slot }}
         </div>

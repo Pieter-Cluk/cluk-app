@@ -12,7 +12,7 @@
     @endif
 
     @if ($view !== 'done')
-        <form method="post" action="{{ route('todos.store') }}" class="card td-add mt">@csrf
+        <form method="post" action="{{ route('todos.store') }}" class="card td-add mt" id="add">@csrf
             <input name="title" required maxlength="250" placeholder="{{ __('todos.add_ph') }}" aria-label="{{ __('todos.fields.title') }}">
             <select name="assignee_id" aria-label="{{ __('todos.fields.assignee') }}">@foreach ($staff as $u)<option value="{{ $u->id }}" @selected($u->id === auth()->id())>{{ $u->first_name }} {{ $u->last_name }}</option>@endforeach</select>
             <input type="date" name="due_on" aria-label="{{ __('todos.fields.due') }}">
