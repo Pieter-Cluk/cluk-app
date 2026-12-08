@@ -65,6 +65,36 @@ class Availability
                 }
             }
         }
+
+        $this->heldAhead($from, $until, $exceptOrderId);
+    }
+
+    /**
+     * Picked ahead: what stands on Outbound for a later job is held for it from the moment it is picked,
+     * not only in the job's own period. Jobs that overlap this period are counted above already.
+     */
+    private function heldAhead(Carbon $from, Carbon $until, ?int $exceptOrderId): void
+    {
+        if ($until->isPast()) {
+            return;
+        }
+        $later = Order::whereIn('status', Order::OPEN)->whereNull('loaded_at')->where('out_from', '>=', $until)
+            ->when($exceptOrderId, fn ($q) => $q->whereKeyNot($exceptOrderId))->pluck('id');
+        if ($later->isEmpty()) {
+            return;
+        }
+        $onOrder = OrderAsset::whereIn('order_id', $later)->get(['order_id', 'asset_id'])->map(fn ($oa) => $oa->order_id.':'.$oa->asset_id)->flip();
+        $held = Asset::where('location', 'DISPATCH')->where('status', '!=', Asset::OUT)->whereIn('out_order_id', $later)->get(['id', 'item_id', 'out_order_id'])
+            ->filter(fn (Asset $a) => $onOrder->has($a->out_order_id.':'.$a->id));
+        foreach ($held as $a) {
+            $this->bookedAssets[$a->id] = true;
+            $this->reserved[$a->item_id] = ($this->reserved[$a->item_id] ?? 0) + 1;
+        }
+        foreach (\App\Models\Rental\OrderLine::whereIn('order_id', $later)->where('picked_qty', '>', 0)->with('item')->get() as $line) {
+            if ($line->item && ! $line->item->serial) {
+                $this->reserved[$line->item_id] = ($this->reserved[$line->item_id] ?? 0) + (int) $line->picked_qty;
+            }
+        }
     }
 
     private function add(Item $item, int $qty): void

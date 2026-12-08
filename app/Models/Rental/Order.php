@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 #[Fillable([
     'number', 'status', 'quote_id', 'deal_id', 'company_id', 'contact_id', 'title', 'language', 'out_from', 'out_until',
     'use_from', 'use_until', 'location', 'po_number', 'confirmed_name', 'confirmed_at', 'confirmed_online', 'customer_email',
-    'handed_by_id', 'assignee_id', 'approved_at', 'approved_by_id', 'loaded_at', 'loaded_by_id', 'returned_at', 'cancelled_at', 'cancel_reason', 'reopened_at', 'reopened_by_id', 'reopen_reason', 'project_discount_bp',
+    'handed_by_id', 'assignee_id', 'approved_at', 'approved_by_id', 'loaded_at', 'loaded_by_id', 'outbound_spot', 'returned_at', 'cancelled_at', 'cancel_reason', 'reopened_at', 'reopened_by_id', 'reopen_reason', 'project_discount_bp',
     'vat_code', 'vat_rate_bp', 'subtotal_cents', 'discount_cents', 'net_cents', 'vat_cents', 'gross_cents', 'logistics', 'transport_cents', 'transport_note', 'heading_totals',
 ])]
 class Order extends Model

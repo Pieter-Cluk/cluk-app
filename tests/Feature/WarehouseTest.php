@@ -91,6 +91,47 @@ class WarehouseTest extends TestCase
         $this->scan('GA2B1')->assertSessionHasErrors('code');
     }
 
+    public function test_pick_ahead_holds_the_kit_on_outbound_until_it_leaves(): void
+    {
+        $j = $this->job();
+        $later = $j['order'];
+        $later->update(['out_from' => now()->addDays(10), 'out_until' => now()->addDays(12), 'use_from' => today()->addDays(10), 'use_until' => today()->addDays(11)]);
+        // Not in "To pick" yet, but under "Pick ahead".
+        $this->actingAs($this->crew)->get('/w')->assertOk()->assertSee(__('warehouse.home.ahead', ['n' => 1]))->assertSee('Light rig festival');
+        $this->actingAs($this->crew)->post('/w/pick/'.$later->id.'/scan', ['code' => 'LT-0142'])->assertSessionHasNoErrors();
+        $this->actingAs($this->crew)->post('/w/pick/'.$later->id.'/lines/'.$j['l2']->id, ['field' => 'picked_qty', 'delta' => 4]);
+        $this->actingAs($this->crew)->post('/w/pick/'.$later->id.'/spot', ['outbound_spot' => 'Lane 2'])->assertSessionHasNoErrors();
+        $this->assertSame('Lane 2', $later->fresh()->outbound_spot);
+        $this->actingAs($this->crew)->get('/w/pick/'.$later->id)->assertOk()->assertSee('Lane 2')->assertSee(__('warehouse.pick.ahead_note'));
+
+        // A job before it: the picked piece and the counted cables are held, so not free.
+        $avail = new \App\Services\Rental\Availability(now()->addDay(), now()->addDays(3));
+        $this->assertSame(['LT-0143'], $avail->freeAssets($j['spiider'])->pluck('code')->all());
+        $this->assertSame(36, $avail->free($j['safety']));
+        $before = Order::create(['number' => 'R-OC-2026-0103', 'status' => 'approved', 'company_id' => $later->company_id, 'title' => 'Small gig', 'language' => 'nl',
+            'out_from' => now()->addHours(5), 'out_until' => now()->addDays(2), 'use_from' => today(), 'use_until' => today()->addDay(), 'vat_rate_bp' => 2100, 'net_cents' => 1]);
+        $bl = $before->lines()->create(['kind' => 'item', 'item_id' => $j['spiider']->id, 'name' => 'Robe Spiider', 'qty' => 1, 'amount_cents' => 1, 'position' => 0]);
+        OrderAsset::create(['order_id' => $before->id, 'order_line_id' => $bl->id, 'asset_id' => $j['a']->id]);
+        $this->actingAs($this->crew)->post('/w/pick/'.$before->id.'/scan', ['code' => 'LT-0142'])->assertSessionHasErrors('code');
+        $this->assertSame($later->id, $j['a']->fresh()->out_order_id);
+
+        // On the day: only "Loaded".
+        $this->actingAs($this->crew)->post('/w/pick/'.$later->id.'/load')->assertRedirect('/w');
+        $this->assertSame(Asset::OUT, $j['a']->fresh()->status);
+    }
+
+    public function test_a_piece_taken_off_outbound_is_free_again(): void
+    {
+        $j = $this->job();
+        $j['order']->update(['out_from' => now()->addDays(10), 'out_until' => now()->addDays(12)]);
+        $this->actingAs($this->crew)->post('/w/pick/'.$j['order']->id.'/scan', ['code' => 'LT-0142'])->assertSessionHasNoErrors();
+        $this->scan('LT-0142');
+        $this->scan('GA1B1')->assertSessionHasNoErrors();
+        $this->assertNull($j['a']->fresh()->out_order_id);
+        $avail = new \App\Services\Rental\Availability(now()->addDay(), now()->addDays(3));
+        $this->assertCount(2, $avail->freeAssets($j['spiider']));
+    }
+
     public function test_the_return_route_with_cleaning_check_repair_and_release(): void
     {
         $j = $this->job();

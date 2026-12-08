@@ -15,11 +15,26 @@
             <span class="tag tag-b">{{ __('warehouse.home.tag_pick') }}</span>
             <b>{{ $o->title }}</b>
             <small>{{ $o->customerName() }} · {{ __('warehouse.home.leaves', ['when' => $fmt($o->out_from)]) }}</small>
-            <small class="ph-prog">{{ \App\Services\Warehouse\Moves::isPicked($o) ? __('warehouse.home.ready_to_load') : $o->number }}</small>
+            <small class="ph-prog">{{ \App\Services\Warehouse\Moves::isPicked($o) ? __('warehouse.home.ready_to_load') : $o->number }}@if ($o->outbound_spot) · {{ $o->outbound_spot }}@endif</small>
         </a>
     @empty
         <p class="muted">{{ __('warehouse.home.no_picks') }}</p>
     @endforelse
+    @if ($ahead->isNotEmpty())
+        <details class="ph-ahead">
+            <summary>{{ __('warehouse.home.ahead', ['n' => $ahead->count()]) }}</summary>
+            <p class="muted small">{{ __('warehouse.home.ahead_hint') }}</p>
+            @foreach ($ahead as $o)
+                @php($pickedAhead = \App\Services\Warehouse\Moves::isPicked($o))
+                <a class="ph-task" href="{{ route('w.pick', $o) }}">
+                    <span class="tag tag-b">{{ __('warehouse.home.tag_pick') }}</span>
+                    <b>{{ $o->title }}</b>
+                    <small>{{ $o->customerName() }} · {{ __('warehouse.home.leaves', ['when' => $fmt($o->out_from)]) }}</small>
+                    <small class="ph-prog">{{ $pickedAhead ? __('warehouse.home.ready_to_load') : $o->number }}@if ($o->outbound_spot) · {{ $o->outbound_spot }}@endif</small>
+                </a>
+            @endforeach
+        </details>
+    @endif
 
     @php($sub = \App\Http\Controllers\Warehouse\PhoneSubhireController::openTasks((int) config('warehouse.pick_days')))
     @if ($sub['in']->isNotEmpty() || $sub['back']->isNotEmpty())

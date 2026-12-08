@@ -11,6 +11,7 @@ return [
     'due_late' => '{1} 1 day late|[2,*] :n days late',
     'due_today' => 'due back today',
     'go_pick' => 'Pick in the warehouse app',
+    'picked_ready' => 'Picked · on Outbound',
     'go_return' => 'Start the return',
     'is_out' => 'Out since :date, back on :until.',
     'tab_done' => 'Approved and cancelled',

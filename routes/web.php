@@ -626,6 +626,7 @@ Route::middleware('auth:web')->group(function () {
             Route::post('/pick/{order}/scan', [PhoneController::class, 'pickScan'])->whereNumber('order')->name('pick.scan');
             Route::post('/pick/{order}/lines/{line}', [PhoneController::class, 'pickCount'])->whereNumber(['order', 'line'])->name('count');
             Route::post('/pick/{order}/load', [PhoneController::class, 'load'])->whereNumber('order')->name('load');
+            Route::post('/pick/{order}/spot', [PhoneController::class, 'spot'])->whereNumber('order')->name('pick.spot');
             Route::post('/return/{order}/scan', [PhoneController::class, 'returnScan'])->whereNumber('order')->name('return.scan');
             Route::post('/return/{order}/close', [PhoneController::class, 'returnClose'])->whereNumber('order')->name('return.close');
             Route::post('/return/{order}/carrier-done', [PhoneController::class, 'returnCarrierDone'])->whereNumber('order')->name('return.carrier_done');

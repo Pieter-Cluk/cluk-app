@@ -47,6 +47,7 @@
     @if ($order->status === 'approved' && ! $order->returned_at && auth()->user()->canUseModule('warehouse'))
         <div class="actionbar">
             @if (! $order->loaded_at)
+                @if (\App\Services\Warehouse\Moves::isPicked($order))<span class="pill pill-ok">{{ __('orders.picked_ready') }}@if ($order->outbound_spot) · {{ $order->outbound_spot }}@endif</span>@endif
                 <a class="btn" href="{{ route('w.pick', $order) }}">{{ __('orders.go_pick') }}</a>
             @else
                 <span class="muted">{{ __('orders.is_out', ['date' => $order->loaded_at->timezone('Europe/Brussels')->format('d/m H:i'), 'until' => $order->out_until->format('d/m')]) }}</span>

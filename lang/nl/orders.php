@@ -11,6 +11,7 @@ return [
     'due_late' => '{1} 1 dag te laat|[2,*] :n dagen te laat',
     'due_today' => 'komt vandaag terug',
     'go_pick' => 'Picken in de magazijnapp',
+    'picked_ready' => 'Gepickt · op Outbound',
     'go_return' => 'Retour starten',
     'is_out' => 'Weg sinds :date, terug op :until.',
     'tab_done' => 'Goedgekeurd en geannuleerd',

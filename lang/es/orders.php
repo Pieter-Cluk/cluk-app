@@ -11,6 +11,7 @@ return [
     'due_late' => '{1} 1 día de retraso|[2,*] :n días de retraso',
     'due_today' => 'vuelve hoy',
     'go_pick' => 'Preparar en la app de almacén',
+    'picked_ready' => 'Preparado · en Outbound',
     'go_return' => 'Empezar la devolución',
     'is_out' => 'Fuera desde el :date, vuelve el :until.',
     'tab_done' => 'Aprobados y cancelados',

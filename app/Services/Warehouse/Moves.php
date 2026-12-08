@@ -173,6 +173,9 @@ class Moves
                 $kind = 'return';
                 $orderId = $asset->out_order_id;
                 $data += ['status' => Asset::CHECK, 'out_order_id' => null];
+            } elseif ($from === 'DISPATCH' && $to->code !== 'DISPATCH') {
+                // Taken off Outbound: no longer picked or held for that job.
+                $data += ['out_order_id' => null];
             }
             $next = null;
             match ($toZone?->type) {
@@ -238,6 +241,9 @@ class Moves
         }
         if ($asset->location === 'DISPATCH' && $asset->out_order_id === $order->id) {
             $fail('picked_already');
+        }
+        if ($asset->location === 'DISPATCH' && $asset->out_order_id && $asset->out_order_id !== $order->id) {
+            throw ValidationException::withMessages(['code' => __('warehouse.errors.held_for', ['code' => $asset->code, 'order' => Order::find($asset->out_order_id)?->number ?? '—'])]);
         }
         if ($asset->status !== Asset::AVAILABLE) {
             $fail('not_rentable');

@@ -36,6 +36,8 @@ class PhoneController extends Controller
 
         return view('warehouse.phone.home', [
             'picks' => Order::with('company')->where('status', 'approved')->whereNull('loaded_at')->where('out_from', '<=', $until)->orderBy('out_from')->get(),
+            // Later jobs, to pick ahead when there is time: what is picked stays held for the job on Outbound.
+            'ahead' => Order::with('company')->where('status', 'approved')->whereNull('loaded_at')->where('out_from', '>', $until)->where('out_from', '<=', today()->addDays(60))->orderBy('out_from')->limit(40)->get(),
             'returns' => Order::with('company')->where('status', 'approved')->whereNotNull('loaded_at')->whereNull('returned_at')->orderBy('out_until')->get(),
             'route' => Asset::with('item')->whereIn('status', [Asset::CHECK, Asset::REPAIR])->get()->groupBy('location'),
             'zones' => Zone::where('active', true)->orderBy('sort')->get()->keyBy('code'),
@@ -358,6 +360,16 @@ class PhoneController extends Controller
         }
 
         return back();
+    }
+
+    /** Where the picked kit stands on Outbound (lane, spot, pallet place), so the driver finds it. */
+    public function spot(Request $request, Order $order): RedirectResponse
+    {
+        abort_unless($order->status === 'approved' && ! $order->loaded_at, 409);
+        $spot = trim((string) $request->validate(['outbound_spot' => ['nullable', 'string', 'max:60']])['outbound_spot']);
+        $order->update(['outbound_spot' => $spot !== '' ? $spot : null]);
+
+        return back()->with('status', __('warehouse.pick.spot_saved'));
     }
 
     public function load(Request $request, Order $order): RedirectResponse

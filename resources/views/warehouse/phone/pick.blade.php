@@ -6,6 +6,13 @@
         <b>{{ $order->title }} · {{ $order->customerName() }}</b>
         <small>{{ __('warehouse.home.leaves', ['when' => $fmt($order->out_from)]) }}@if ($order->location) · {{ $order->location }}@endif</small>
     </section>
+    @unless ($order->loaded_at)
+        <form method="post" action="{{ route('w.pick.spot', $order) }}" class="ph-spot">@csrf
+            <label for="outbound_spot">{{ __('warehouse.pick.spot') }}</label>
+            <div class="ph-spot-row"><input id="outbound_spot" name="outbound_spot" maxlength="60" value="{{ $order->outbound_spot }}" placeholder="{{ __('warehouse.pick.spot_ph') }}"><button class="btn" type="submit">{{ __('warehouse.pick.spot_save') }}</button></div>
+            @if ($order->out_from->gt(now()->addDays((int) config('warehouse.pick_days'))))<small class="muted">{{ __('warehouse.pick.ahead_note') }}</small>@endif
+        </form>
+    @endunless
     @if ($order->loaded_at)
         <p class="flash flash-ok">{{ __('warehouse.pick.is_loaded', ['when' => $fmt($order->loaded_at)]) }}</p>
     @else

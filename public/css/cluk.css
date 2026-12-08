@@ -1304,3 +1304,5 @@ details.card[open]>summary{margin-bottom:12px}
 
 .pick-table input[type=number]{width:84px}
 @media (max-width:640px){.pick-table .hide-sm{display:none}}
+.ph-ahead{margin:4px 0 8px}.ph-ahead summary{cursor:pointer;font-weight:600;padding:10px 0}
+.ph-spot{display:grid;gap:6px;margin:10px 0}.ph-spot-row{display:flex;gap:8px}.ph-spot-row input{flex:1;min-width:0}
