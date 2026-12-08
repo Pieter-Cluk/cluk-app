@@ -35,9 +35,10 @@ return [
             ['key' => 'afrit6', 'path' => '/afrit6-staff', 'icon' => 'desk', 'module' => ['afrit6', 1]],
         ],
         'warehouse' => [
-            ['key' => 'warehouse', 'path' => '/warehouse', 'icon' => 'warehouse', 'module' => ['warehouse', 1], 'except' => ['/warehouse/tech-check', '/warehouse/storage', '/warehouse/check-builder', '/warehouse/check-photo']],
+            ['key' => 'warehouse', 'path' => '/warehouse', 'icon' => 'warehouse', 'module' => ['warehouse', 1], 'except' => ['/warehouse/tech-check', '/warehouse/storage', '/warehouse/sales-picking', '/warehouse/check-builder', '/warehouse/check-photo']],
             ['key' => 'techcheck', 'path' => '/warehouse/tech-check', 'icon' => 'check', 'module' => ['warehouse', 1]],
             ['key' => 'storage', 'path' => '/warehouse/storage', 'icon' => 'box', 'module' => ['warehouse', 1]],
+            ['key' => 'salespick', 'path' => '/warehouse/sales-picking', 'icon' => 'cart', 'module' => ['warehouse', 1]],
         ],
         'media' => [
             ['key' => 'messages', 'path' => '/media/messages', 'icon' => 'message', 'module' => ['sales', 1]],

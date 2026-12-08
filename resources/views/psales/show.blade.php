@@ -137,18 +137,23 @@
                 </div>
             @endif
             @if ($q->status === 'confirmed' && $allIn && ! $q->prepared_at && $canGoods)
+                <div class="goods-prepare">
+                    <p><b>{{ __('psales.goods.ready_to_prepare') }}</b></p>
+                    <div class="inline-form"><a class="btn primary" href="{{ route('warehouse.salespick.show', $q) }}">{{ __('psales.picking.open') }}</a><a class="btn" href="{{ route('psales.print', [$q, 'pick']) }}" target="_blank" rel="noopener">{{ __('psales.goods.print_pick', ['number' => $q->docCode('S-PICK')]) }}</a></div>
+                </div>
+                <details class="mt"><summary class="small">{{ __('psales.picking.quick') }}</summary>
                 <form method="post" action="{{ route('psales.prepare', $q) }}" class="goods-prepare">@csrf
-                    <p><b>{{ __('psales.goods.ready_to_prepare') }}</b> <a href="{{ route('psales.print', [$q, 'pick']) }}" target="_blank" rel="noopener">{{ __('psales.goods.print_pick', ['number' => $q->docCode('S-PICK')]) }}</a></p>
                     <fieldset class="tr-pick" aria-label="{{ __('psales.goods.how') }}">
                         @foreach (['pickup', 'delivery'] as $h)<label class="check"><input type="radio" name="handover" value="{{ $h }}" required> {{ __('psales.goods.handover.'.$h) }}</label>@endforeach
                     </fieldset>
                     @error('handover')<small class="error">{{ $message }}</small>@enderror
-                    <div><button class="primary" type="submit">{{ __('psales.goods.prepare_go') }}</button></div>
+                    <div><button class="btn" type="submit">{{ __('psales.goods.prepare_go') }}</button></div>
                 </form>
+                </details>
             @elseif ($q->status === 'accepted' && $allIn)
                 <p class="muted small">{{ __('psales.goods.confirm_first', ['number' => $q->docCode('S-OC')]) }}</p>
             @elseif ($q->prepared_at)
-                <p class="small">{{ __('psales.goods.prepared_by', ['name' => $q->preparedBy?->name ?? '—', 'date' => $q->prepared_at->format('d/m/Y H:i')]) }} <a href="{{ route('psales.print', [$q, 'dn']) }}" target="_blank" rel="noopener">{{ $q->docCode('S-DN') }}</a></p>
+                <p class="small">{{ __('psales.goods.prepared_by', ['name' => $q->preparedBy?->name ?? '—', 'date' => $q->prepared_at->format('d/m/Y H:i')]) }} <a href="{{ route('psales.print', [$q, 'dn']) }}" target="_blank" rel="noopener">{{ $q->docCode('S-DN') }}</a> · <a href="{{ route('psales.print', [$q, 'lbl']) }}" target="_blank" rel="noopener">{{ __('psales.picking.print_labels') }}</a> · <a href="{{ route('warehouse.salespick.show', $q) }}">{{ __('psales.picking.title') }}</a></p>
             @endif
         </section>
     @endif
@@ -278,6 +283,7 @@
                     @if (in_array($q->status, ['accepted', 'confirmed', 'delivered'], true))
                         <li><a href="{{ route('psales.print', [$q, 'pick']) }}" target="_blank" rel="noopener">{{ $q->docCode('S-PICK') }} · {{ __('documents.types.S-PICK') }}</a></li>
                         <li><a href="{{ route('psales.print', [$q, 'dn']) }}" target="_blank" rel="noopener">{{ $q->docCode('S-DN') }} · {{ __('documents.types.S-DN') }}</a></li>
+                        <li><a href="{{ route('psales.print', [$q, 'lbl']) }}" target="_blank" rel="noopener">{{ __('psales.picking.print_labels') }}</a></li>
                         <li><a href="{{ route('psales.print', [$q, 'pf']) }}" target="_blank" rel="noopener">{{ $q->docCode('S-PF') }} · {{ __('documents.types.S-PF') }}</a></li>
                     @endif
                 </ul>

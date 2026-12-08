@@ -21,6 +21,7 @@ return [
         'purchasing' => 'Aankoop',
         'dryhire' => 'Dry-hire',
         'storage' => 'Klantstockage',
+        'salespick' => 'Verkoop picken',
         'techcheck' => 'Tech Check',
         'checkbuilder' => 'Check Builder',
         'warehouse' => 'Magazijn',

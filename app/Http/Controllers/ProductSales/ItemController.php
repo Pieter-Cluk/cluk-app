@@ -85,7 +85,7 @@ class ItemController extends Controller
             'tags' => ['nullable', 'array'], 'tags.*' => ['integer'], 'search_words' => ['nullable', 'string', 'max:1000'],
             'unit' => ['required', Rule::in(SalesItem::UNITS)],
             'list_price' => ['required', 'numeric', 'min:0', 'max:1000000'], 'stock_qty' => ['nullable', 'integer', 'min:0', 'max:1000000'], 'min_stock' => ['nullable', 'integer', 'min:0', 'max:100000'],
-            'ean' => ['nullable', 'string', 'max:32'], 'on_website' => ['nullable', 'boolean'], 'manufacturer_code' => ['nullable', 'string', 'max:60'],
+            'ean' => ['nullable', 'string', 'max:32'], 'location' => ['nullable', 'string', 'max:40'], 'on_website' => ['nullable', 'boolean'], 'manufacturer_code' => ['nullable', 'string', 'max:60'],
             'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'width_cm' => ['nullable', 'numeric', 'min:0', 'max:10000'], 'length_cm' => ['nullable', 'numeric', 'min:0', 'max:10000'], 'height_cm' => ['nullable', 'numeric', 'min:0', 'max:10000'],
         ];
@@ -95,6 +95,7 @@ class ItemController extends Controller
     {
         return ['brand' => $d['brand'] ?? null, 'type' => $d['type'], 'description' => $d['description'] ?? null, 'unit' => $d['unit'],
             'list_price_cents' => (int) round($d['list_price'] * 100), 'stock_qty' => (int) ($d['stock_qty'] ?? 0), 'min_stock' => (int) ($d['min_stock'] ?? 0), 'ean' => $d['ean'] ?? null,
+            'location' => ($loc = strtoupper(trim((string) ($d['location'] ?? '')))) !== '' ? $loc : null,
             'manufacturer_code' => ($m = trim((string) ($d['manufacturer_code'] ?? ''))) !== '' ? $m : null,
             'weight_kg' => isset($d['weight_kg']) ? round((float) $d['weight_kg'], 3) : null,
             'width_m' => isset($d['width_cm']) ? round($d['width_cm'] / 100, 4) : null,

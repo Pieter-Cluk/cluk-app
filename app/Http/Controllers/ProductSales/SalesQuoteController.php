@@ -323,6 +323,9 @@ class SalesQuoteController extends Controller
     /** The documents: quote / order confirmation, pick list, delivery note, proforma. */
     public function print(Request $request, SalesQuote $quote, string $type): View
     {
+        if (in_array($type, ['pick', 'dn', 'lbl'], true)) {
+            return \App\Http\Controllers\Warehouse\SalesPickingController::render($quote, $type);
+        }
         $quote->load(['lines.item', 'company', 'contact', 'owner']);
         $customer = in_array($type, ['quo', 'oc', 'dn', 'pf'], true);
         abort_if($type === 'oc' && ! in_array($quote->status, ['confirmed', 'delivered'], true), 404);

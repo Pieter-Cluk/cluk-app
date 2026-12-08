@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 #[Fillable([
     'heading_totals', 'number', 'status', 'company_id', 'contact_id', 'owner_id', 'deal_id', 'title', 'language', 'intro', 'notes', 'valid_until', 'delivery_mode',
     'vat_code', 'vat_rate_bp', 'subtotal_cents', 'cost_cents', 'net_cents', 'vat_cents', 'gross_cents', 'approved_by_id', 'approved_at', 'approved_sig',
-    'approval_note', 'token', 'sent_at', 'sent_to', 'answered_at', 'answered_name', 'po_number', 'decline_reason', 'confirmed_at', 'prepared_at', 'prepared_by_id', 'handover', 'delivered_at',
+    'approval_note', 'token', 'sent_at', 'sent_to', 'answered_at', 'answered_name', 'po_number', 'decline_reason', 'confirmed_at', 'prepared_at', 'prepared_by_id', 'handover', 'delivery_address', 'delivered_at',
 ])]
 class SalesQuote extends Model
 {
@@ -146,6 +146,11 @@ class SalesQuote extends Model
      * orders made for this sale) and what has come in. Products typed as free lines count
      * once something was ordered for them.
      */
+    public function packages(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(SalesPackage::class)->orderBy('number');
+    }
+
     public function preparedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(\App\Models\User::class, 'prepared_by_id');

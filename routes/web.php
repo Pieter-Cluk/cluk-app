@@ -694,6 +694,20 @@ Route::middleware('auth:web')->group(function () {
         });
     });
     // Return costs: the warehouse and the customer's account owner (who may not use the warehouse module).
+    // Warehouse › Sales picking: pick, pack and prepare sales orders.
+    Route::prefix('warehouse/sales-picking')->middleware('nav:salespick')->name('warehouse.salespick.')->group(function () {
+        $c = \App\Http\Controllers\Warehouse\SalesPickingController::class;
+        Route::get('/', [$c, 'index'])->name('index');
+        Route::get('/{quote}', [$c, 'show'])->whereNumber('quote')->name('show');
+        Route::post('/{quote}/picked', [$c, 'picked'])->whereNumber('quote')->name('picked');
+        Route::post('/{quote}/scan', [$c, 'scan'])->whereNumber('quote')->name('scan');
+        Route::post('/{quote}/packages', [$c, 'addPackage'])->whereNumber('quote')->name('package.add');
+        Route::post('/{quote}/pack', [$c, 'pack'])->whereNumber('quote')->name('pack');
+        Route::delete('/{quote}/packages/{package}', [$c, 'removePackage'])->whereNumber(['quote', 'package'])->name('package.remove');
+        Route::post('/{quote}/finish', [$c, 'finish'])->whereNumber('quote')->name('finish');
+        Route::get('/{quote}/print/{type}', [$c, 'doc'])->whereNumber('quote')->whereIn('type', ['pick', 'dn', 'lbl'])->name('doc');
+    });
+
     Route::prefix('warehouse')->group(function () {
         Route::get('/charges/{order}', [WarehouseController::class, 'charges'])->whereNumber('order')->name('warehouse.charges');
         Route::post('/charges/line/{charge}', [WarehouseController::class, 'updateCharge'])->whereNumber('charge')->name('warehouse.charge.update');
@@ -758,7 +772,7 @@ Route::middleware('auth:web')->group(function () {
     Route::prefix('sales/sales-quotes')->middleware('nav:sales')->group(function () {
         Route::get('/', [SalesQuoteController::class, 'index'])->name('psales.index');
         Route::get('/{quote}', [SalesQuoteController::class, 'show'])->whereNumber('quote')->name('psales.show');
-        Route::get('/{quote}/print/{type}', [SalesQuoteController::class, 'print'])->whereNumber('quote')->whereIn('type', ['quo', 'oc', 'pick', 'dn', 'pf'])->name('psales.print');
+        Route::get('/{quote}/print/{type}', [SalesQuoteController::class, 'print'])->whereNumber('quote')->whereIn('type', ['quo', 'oc', 'pick', 'dn', 'pf', 'lbl'])->name('psales.print');
         Route::middleware('level:sales,2')->group(function () {
             Route::get('/new', [SalesQuoteController::class, 'create'])->name('psales.create');
             Route::post('/', [SalesQuoteController::class, 'store'])->name('psales.store');
@@ -894,7 +908,7 @@ Route::middleware('auth:web')->group(function () {
     // "coming soon". Access is checked against the same rules as the menu.
     $items = array_merge(config('navigation.top'), config('navigation.account'), ...array_values(config('navigation.groups')));
     foreach ($items as $item) {
-        if (in_array($item['key'], ['dashboard', 'management', 'reports', 'messages', 'wallscreens', 'labour', 'warehouse', 'locations', 'documents', 'productsales', 'purchasing', 'preinvoice', 'companies', 'sales', 'orders', 'subhire', 'factory', 'afrit6', 'dryhire', 'users', 'company', 'vat', 'import', 'preferences', 'profile', 'notifications', 'help', 'productlists', 'social', 'salestasks', 'meetings', 'todos', 'website', 'techcheck', 'checkbuilder', 'storage'], true)) {
+        if (in_array($item['key'], ['dashboard', 'salespick', 'management', 'reports', 'messages', 'wallscreens', 'labour', 'warehouse', 'locations', 'documents', 'productsales', 'purchasing', 'preinvoice', 'companies', 'sales', 'orders', 'subhire', 'factory', 'afrit6', 'dryhire', 'users', 'company', 'vat', 'import', 'preferences', 'profile', 'notifications', 'help', 'productlists', 'social', 'salestasks', 'meetings', 'todos', 'website', 'techcheck', 'checkbuilder', 'storage'], true)) {
             continue; // real screens, registered above
         }
         Route::view($item['path'], 'coming-soon', ['navKey' => $item['key']])

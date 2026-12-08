@@ -184,6 +184,62 @@ class ProductSalesTest extends TestCase
         $this->assertSame([0, 'delivered'], [$item->fresh()->stock_qty, $q->fresh()->status]);
     }
 
+    public function test_picking_packing_delivery_note_and_labels(): void
+    {
+        $admin = $this->as('admin');
+        $this->actingAs($admin)->post('/sales-products', ['brand' => 'Demo', 'type' => 'CABLE-10', 'description' => 'XLR cable 10 m', 'category' => 'Cables', 'unit' => 'piece', 'list_price' => '20', 'stock_qty' => 10, 'ean' => '5412345000017', 'location' => 'ga1b2'])->assertRedirect();
+        $this->actingAs($admin)->post('/sales-products', ['brand' => 'Demo', 'type' => 'CLAMP', 'description' => 'Half coupler', 'category' => 'Rigging', 'unit' => 'piece', 'list_price' => '9', 'stock_qty' => 10, 'location' => 'GA1A1'])->assertRedirect();
+        [$cable, $clamp] = [SalesItem::where('type', 'CABLE-10')->first(), SalesItem::where('type', 'CLAMP')->first()];
+        $this->assertSame('GA1B2', $cable->location);
+        $customer = Company::create(['name' => 'Demo Theatre vzw', 'street' => 'Kerkstraat 1', 'postcode' => '9870', 'city' => 'Zulte', 'is_customer' => true, 'is_supplier' => false, 'vat_regime' => 'auto', 'language' => 'en']);
+        $this->actingAs($admin)->post('/sales/sales-quotes', ['company_id' => $customer->id, 'title' => 'Cables'])->assertRedirect();
+        $q = SalesQuote::firstOrFail();
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/lines', ['kind' => 'item', 'item_id' => $cable->id, 'qty' => 3]);
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/lines', ['kind' => 'item', 'item_id' => $clamp->id, 'qty' => 2]);
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/send', ['to' => 'jo@theatre.example'])->assertSessionHasNoErrors();
+        auth('web')->logout();
+        $this->post('/sq/'.$q->fresh()->token.'/accept', ['name' => 'Jo Peeters', 'po_number' => 'PO-9', 'terms' => '1'])->assertRedirect();
+        $this->actingAs($admin)->post('/sales/sales-quotes/'.$q->id.'/confirm')->assertSessionHasNoErrors();
+        $this->assertSame('confirmed', $q->fresh()->status);
+
+        // On the picking list, by location; the sales order links to it.
+        $this->actingAs($admin)->get('/sales/sales-quotes/'.$q->id)->assertOk()->assertSee(__('psales.picking.open'));
+        $this->actingAs($admin)->get('/warehouse/sales-picking')->assertOk()->assertSee($q->docCode('S-PICK'))->assertSee(__('psales.picking.progress', ['done' => 0, 'need' => 5]));
+        $this->actingAs($admin)->get('/warehouse/sales-picking/'.$q->id.'/print/pick')->assertOk()->assertSeeInOrder(['GA1A1', 'GA1B2'])->assertDontSee('€');
+        $base = '/warehouse/sales-picking/'.$q->id;
+
+        // Scan twice, a wrong code, then tick the rest.
+        $this->actingAs($admin)->post($base.'/scan', ['code' => '5412345000017'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post($base.'/scan', ['code' => '5412345000017']);
+        $this->actingAs($admin)->post($base.'/scan', ['code' => '999'])->assertSessionHasErrors('scan');
+        $lineCable = $q->lines()->where('sales_item_id', $cable->id)->first();
+        $lineClamp = $q->lines()->where('sales_item_id', $clamp->id)->first();
+        $this->assertSame(2, $lineCable->fresh()->picked_qty);
+        $this->actingAs($admin)->post($base.'/finish', ['handover' => 'pickup'])->assertSessionHasErrors('finish');
+        $this->actingAs($admin)->post($base.'/picked', ['picked' => [$lineCable->id => 3, $lineClamp->id => 2]])->assertSessionHasNoErrors();
+
+        // Two packages: cables in a box, clamps on a pallet.
+        $this->actingAs($admin)->post($base.'/packages', ['kind' => 'box', 'weight' => '4.5']);
+        $this->actingAs($admin)->post($base.'/packages', ['kind' => 'pallet']);
+        [$p1, $p2] = $q->packages()->get()->all();
+        $this->actingAs($admin)->post($base.'/pack', ['contents' => [$p1->id => [$lineCable->id => 4]], 'meta' => []])->assertSessionHasErrors('pack');
+        $this->actingAs($admin)->post($base.'/pack', ['contents' => [$p1->id => [$lineCable->id => 3], $p2->id => [$lineClamp->id => 2]], 'meta' => [$p1->id => ['kind' => 'box', 'weight' => '4,5'], $p2->id => ['kind' => 'pallet', 'weight' => '12']]])->assertSessionHasNoErrors();
+
+        // Delivered by us: address needed.
+        $this->actingAs($admin)->post($base.'/finish', ['handover' => 'delivery'])->assertSessionHasErrors('address');
+        $this->actingAs($admin)->post($base.'/finish', ['handover' => 'delivery', 'address' => "Stage door\nKerkstraat 1\n9870 Zulte"])->assertSessionHasNoErrors();
+        $q->refresh();
+        $this->assertSame(['delivery', "Stage door\nKerkstraat 1\n9870 Zulte"], [$q->handover, $q->delivery_address]);
+        $this->assertNotNull($q->prepared_at);
+        $this->actingAs($admin)->post($base.'/scan', ['code' => '5412345000017'])->assertSessionHasErrors('pick');
+
+        // Delivery note per package, labels per package.
+        $this->actingAs($admin)->get($base.'/print/dn')->assertOk()->assertSee('Stage door')->assertSee(__('psales.picking.package_of', ['n' => 1, 'total' => 2]))
+            ->assertSee(__('psales.picking.package_of', ['n' => 2, 'total' => 2]))->assertSee('16,5 kg')->assertSee('PO-9')->assertDontSee('€');
+        $this->actingAs($admin)->get('/sales/sales-quotes/'.$q->id.'/print/lbl')->assertOk()->assertSee('1 / 2')->assertSee('2 / 2')->assertSee('Demo Theatre vzw');
+        $this->actingAs($admin)->get('/warehouse/sales-picking')->assertOk()->assertSee(__('psales.goods.handover.delivery'));
+    }
+
     public function test_an_order_placed_outside_the_app_is_registered_at_any_supplier(): void
     {
         $admin = $this->as('admin');

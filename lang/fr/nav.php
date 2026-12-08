@@ -21,6 +21,7 @@ return [
         'purchasing' => 'Achats',
         'dryhire' => 'Location sèche',
         'storage' => 'Stockage clients',
+        'salespick' => 'Préparation ventes',
         'techcheck' => 'Tech Check',
         'checkbuilder' => 'Check Builder',
         'warehouse' => 'Entrepôt',

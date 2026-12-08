@@ -21,6 +21,7 @@ return [
         'purchasing' => 'Compras',
         'dryhire' => 'Alquiler en seco',
         'storage' => 'Almacenaje de clientes',
+        'salespick' => 'Preparación ventas',
         'techcheck' => 'Tech Check',
         'checkbuilder' => 'Check Builder',
         'warehouse' => 'Almacén',

@@ -1293,3 +1293,11 @@ details.card[open]>summary{margin-bottom:12px}
 .goods-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .goods-prepare{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .goods-prepare p{margin:0}
+
+/* Sales picking */
+.pick-scan{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.pick-scan .field{flex:1;min-width:220px;margin:0}
+.pick-finish{display:flex;flex-direction:column;gap:10px}
+.row-done td{color:var(--muted)}
+.row-done td b{color:var(--brand-strong)}
+.dn-pkg{font-size:14px;margin:18px 0 4px;padding-bottom:4px;border-bottom:2px solid #52ae32}

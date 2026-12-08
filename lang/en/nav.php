@@ -21,6 +21,7 @@ return [
         'purchasing' => 'Purchasing',
         'dryhire' => 'Dry-hire',
         'storage' => 'Customer storage',
+        'salespick' => 'Sales picking',
         'techcheck' => 'Tech Check',
         'checkbuilder' => 'Check Builder',
         'warehouse' => 'Warehouse',
