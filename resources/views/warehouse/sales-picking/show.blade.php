@@ -32,14 +32,14 @@
 
     <form method="post" action="{{ route('warehouse.salespick.picked', $q) }}" class="card card-flush mt" id="pick">@csrf
         <div class="bill-head"><b>{{ __('psales.picking.to_pick') }}</b> @if ($allPicked)<span class="pill pill-ok">{{ __('psales.picking.all_picked') }}</span>@endif</div>
-        <div class="table-wrap"><table class="table">
-            <thead><tr><th>{{ __('psales.picking.location') }}</th><th>{{ __('psales.cols.item') }}</th><th>{{ __('psales.doc.item_no') }}</th><th class="num">{{ __('psales.cols.qty') }}</th><th class="num">{{ __('psales.picking.picked') }}</th></tr></thead>
+        <div class="table-wrap"><table class="table pick-table">
+            <thead><tr><th>{{ __('psales.picking.location') }}</th><th>{{ __('psales.cols.item') }}</th><th class="hide-sm">{{ __('psales.doc.item_no') }}</th><th class="num">{{ __('psales.cols.qty') }}</th><th class="num">{{ __('psales.picking.picked') }}</th></tr></thead>
             <tbody>
                 @foreach ($lines as $l)
                     <tr @class(['row-done' => $l->picked_qty >= $need($l)])>
                         <td><b>{{ $l->item?->location ?? '—' }}</b></td>
                         <td>{{ $l->name }}</td>
-                        <td><small>{{ $l->item?->number }}@if ($l->item?->ean)<br>{{ $l->item->ean }}@endif</small></td>
+                        <td class="hide-sm"><small>{{ $l->item?->number }}@if ($l->item?->ean)<br>{{ $l->item->ean }}@endif</small></td>
                         <td class="num"><b>{{ $need($l) }}</b></td>
                         <td class="num">@if ($canWork)<input type="number" min="0" max="{{ $need($l) }}" name="picked[{{ $l->id }}]" value="{{ $l->picked_qty }}" class="w-xs" aria-label="{{ __('psales.picking.picked') }}: {{ $l->name }}">@else{{ $l->picked_qty }}@endif</td>
                     </tr>
