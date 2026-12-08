@@ -19,7 +19,7 @@
             <dt>{{ __('documents.types.S-OC') }}</dt><dd>{{ $q->docCode('S-OC') }}</dd>
             @if ($q->po_number)<dt>{{ __('quotes.po') }}</dt><dd>{{ $q->po_number }}</dd>@endif
             <dt>{{ __('psales.goods.how') }}</dt><dd>{{ $q->handover ? __('psales.goods.handover.'.$q->handover) : '—' }}</dd>
-            <dt>{{ __('psales.picking.packages') }}</dt><dd>{{ max(1, $packages->count()) }}@if ($packages->sum('weight_kg') > 0) · {{ rtrim(rtrim(number_format((float) $packages->sum('weight_kg'), 2, ',', ''), '0'), ',') }} kg@endif</dd>
+            <dt>{{ __('psales.picking.packages') }}</dt><dd>{{ max(1, $packages->count()) }}@if ($packages->sum('weight_kg') > 0) · {{ rtrim(rtrim(number_format((float) $packages->sum('weight_kg'), 2, ',', ''), '0'), ',') }} kg @endif</dd>
         </dl>
     </div>
     @if ($packages->isEmpty())
@@ -29,7 +29,7 @@
         </table>
     @else
         @foreach ($packages as $p)
-            <h3 class="dn-pkg">{{ __('psales.picking.package_of', ['n' => $p->number, 'total' => $packages->count()]) }} · {{ __('psales.picking.kinds.'.$p->kind) }}@if ($p->weight_kg) · {{ rtrim(rtrim(number_format((float) $p->weight_kg, 2, ',', ''), '0'), ',') }} kg@endif</h3>
+            <h3 class="dn-pkg">{{ __('psales.picking.package_of', ['n' => $p->number, 'total' => $packages->count()]) }} · {{ __('psales.picking.kinds.'.$p->kind) }}@if ($p->weight_kg) · {{ rtrim(rtrim(number_format((float) $p->weight_kg, 2, ',', ''), '0'), ',') }} kg @endif</h3>
             <table class="doc-table doc-check">
                 <thead><tr><th class="num">{{ __('quotes.cols.qty') }}</th><th>{{ __('quotes.cols.description') }}</th><th>{{ __('psales.doc.item_no') }}</th><th class="box">{{ __('psales.doc.check') }}</th></tr></thead>
                 <tbody>@foreach ($p->contents as $c)<tr><td class="num"><b>{{ $c->qty }}</b></td><td>{{ $c->line?->name }}</td><td><small>{{ $c->line?->item?->number }}</small></td><td class="box">☐</td></tr>@endforeach</tbody>

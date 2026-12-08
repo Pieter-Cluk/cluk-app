@@ -65,7 +65,7 @@
                                 @if ($canWork)
                                     <select name="meta[{{ $p->id }}][kind]" aria-label="{{ __('psales.picking.kind') }} #{{ $p->number }}">@foreach (\App\Models\ProductSales\SalesPackage::KINDS as $k)<option value="{{ $k }}" @selected($p->kind === $k)>{{ __('psales.picking.kinds.'.$k) }}</option>@endforeach</select>
                                     <input type="number" step="0.1" min="0" name="meta[{{ $p->id }}][weight]" value="{{ $p->weight_kg }}" class="w-xs" placeholder="kg" aria-label="kg #{{ $p->number }}">
-                                @else{{ __('psales.picking.kinds.'.$p->kind) }}@if ($p->weight_kg) · {{ $p->weight_kg }} kg@endif @endif
+                                @else{{ __('psales.picking.kinds.'.$p->kind) }}@if ($p->weight_kg) · {{ $p->weight_kg }} kg @endif @endif
                             </td>@endforeach
                         </tr>
                         @foreach ($lines as $l)

@@ -25,7 +25,7 @@
             <div class="name">{{ $q->customerName() }}</div>
             @if ($address && $q->handover !== 'pickup')<div class="addr">{!! nl2br(e($address)) !!}</div>@endif
             @if ($q->contact)<div>{{ __('quotes.attn', ['name' => $q->contact->name]) }}</div>@endif
-            <div class="refs"><span><b>{{ $q->docCode('S-DN') }}</b>@if ($q->po_number) · {{ __('quotes.po') }} {{ $q->po_number }}@endif</span><span>{{ __('psales.picking.kinds.'.$p->kind) }}@if ($p->weight_kg) · {{ rtrim(rtrim(number_format((float) $p->weight_kg, 2, ',', ''), '0'), ',') }} kg@endif</span></div>
+            <div class="refs"><span><b>{{ $q->docCode('S-DN') }}</b>@if ($q->po_number) · {{ __('quotes.po') }} {{ $q->po_number }}@endif</span><span>{{ __('psales.picking.kinds.'.$p->kind) }}@if ($p->weight_kg) · {{ rtrim(rtrim(number_format((float) $p->weight_kg, 2, ',', ''), '0'), ',') }} kg @endif</span></div>
         </div>
     @endforeach
 </div>

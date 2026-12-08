@@ -101,7 +101,7 @@ class SalesPickingController extends Controller
 
     public static function render(SalesQuote $quote, string $type): View
     {
-        abort_unless(in_array($quote->status, ['accepted', 'confirmed', 'delivered'], true), 404);
+        abort_if(in_array($quote->status, ['declined', 'cancelled'], true), 404);
         $quote->load(['lines.item', 'company.addresses', 'contact', 'owner', 'packages.contents.line.item']);
         if ($type !== 'pick') {
             app()->setLocale(array_key_exists($quote->language, config('cluk.locales')) ? $quote->language : 'en');
