@@ -181,7 +181,7 @@ class Checks
     }
 
     /** Zones where a piece is still on its way through the return route: there, moving it to a rack releases it. */
-    public const ROUTE_ZONES = ['inbound', 'cleaning', 'precheck', 'bench', 'repair'];
+    public const ROUTE_ZONES = ['inbound', 'cleaning', 'precheck', 'bench', 'postcheck', 'repair'];
 
     /**
      * Checked OK while it is already parked somewhere else (in its dolly or box, on a rack, on Outbound):

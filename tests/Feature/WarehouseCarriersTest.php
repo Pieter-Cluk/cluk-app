@@ -210,7 +210,7 @@ class WarehouseCarriersTest extends TestCase
         $dolly = self::case('DOLLY-01');
         // Came back and went in the dolly unchecked; the dolly was parked on Outbound.
         $p[1]->update(['status' => Asset::CHECK, 'location' => 'DISPATCH', 'case_id' => $dolly->id]);
-        $p[2]->update(['status' => Asset::CHECK, 'location' => 'BENCH-1', 'case_id' => null]);
+        $p[2]->update(['status' => Asset::CHECK, 'location' => 'LIGHT-ST', 'case_id' => null]);
         \App\Models\Warehouse\Check::create(['asset_id' => $p[1]->id, 'cleaned_at' => now(), 'dirt' => 1, 'started_at' => now()]);
         \App\Models\Warehouse\Check::create(['asset_id' => $p[2]->id, 'cleaned_at' => now(), 'dirt' => 1, 'started_at' => now()]);
 
