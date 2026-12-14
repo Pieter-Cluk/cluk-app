@@ -204,6 +204,23 @@ class WarehouseCarriersTest extends TestCase
         $this->assertNull($p[2]->fresh()->case_id);
     }
 
+    public function test_a_piece_checked_while_parked_in_its_dolly_is_ready_to_pick(): void
+    {
+        [$p, $order] = $this->job();
+        $dolly = self::case('DOLLY-01');
+        // Came back and went in the dolly unchecked; the dolly was parked on Outbound.
+        $p[1]->update(['status' => Asset::CHECK, 'location' => 'DISPATCH', 'case_id' => $dolly->id]);
+        $p[2]->update(['status' => Asset::CHECK, 'location' => 'BENCH-1', 'case_id' => null]);
+        \App\Models\Warehouse\Check::create(['asset_id' => $p[1]->id, 'cleaned_at' => now(), 'dirt' => 1, 'started_at' => now()]);
+        \App\Models\Warehouse\Check::create(['asset_id' => $p[2]->id, 'cleaned_at' => now(), 'dirt' => 1, 'started_at' => now()]);
+
+        \App\Services\Warehouse\Checks::finish($p[1]->fresh(), [], [], [], true, $this->crew);
+        $this->assertSame(Asset::AVAILABLE, $p[1]->fresh()->status); // parked: ready now
+        \App\Services\Warehouse\Checks::finish($p[2]->fresh(), [], [], [], true, $this->crew);
+        $this->assertSame(Asset::CHECK, $p[2]->fresh()->status); // on the bench: released when it goes to a rack
+        $this->actingAs($this->crew)->post('/w/pick/'.$order->id.'/scan', ['code' => 'LT-0001'])->assertSessionHasNoErrors();
+    }
+
     public function test_only_stored_pieces_go_in_a_dolly(): void
     {
         [$p] = $this->job();

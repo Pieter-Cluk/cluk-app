@@ -103,6 +103,8 @@ class Checks
                 'finished_at' => now(), 'checked_by_id' => $by->id]);
             AuditLog::record('warehouse.checked', $asset, ['code' => $asset->code, 'result' => $broken ? 'repair' : 'ok', 'order' => $order?->number], $by);
 
+            self::releaseInPlace($asset, $check);
+
             return $check;
         });
     }
@@ -172,8 +174,41 @@ class Checks
             $check->update(['tests' => $tests, 'missing' => $missingList, 'damages' => [], 'reset' => true, 'result' => $broken ? 'repair' : 'ok', 'finished_at' => now(), 'checked_by_id' => $by->id]);
             AuditLog::record('warehouse.checked', $asset, ['code' => $asset->code, 'result' => $broken ? 'repair' : 'ok', 'order' => $order?->number, 'procedure' => $v->procedure?->name('en').' v'.$v->version], $by);
 
+            self::releaseInPlace($asset, $check);
+
             return $check;
         });
+    }
+
+    /** Zones where a piece is still on its way through the return route: there, moving it to a rack releases it. */
+    public const ROUTE_ZONES = ['inbound', 'cleaning', 'precheck', 'bench', 'repair'];
+
+    /**
+     * Checked OK while it is already parked somewhere else (in its dolly or box, on a rack, on Outbound):
+     * there is no move to a rack still to come, so it is ready to rent now.
+     */
+    public static function releaseInPlace(Asset $asset, Check $check): bool
+    {
+        $asset->refresh();
+        if ($check->result !== 'ok' || $asset->status !== Asset::CHECK || in_array(self::zoneType($asset->location), self::ROUTE_ZONES, true)) {
+            return false;
+        }
+        $asset->update(['status' => Asset::AVAILABLE]);
+
+        return true;
+    }
+
+    /** The zone type of a place: a rack place is storage. */
+    public static function zoneType(?string $code): ?string
+    {
+        if (! $code) {
+            return null;
+        }
+        if ($z = \App\Models\Warehouse\Zone::where('code', $code)->first()) {
+            return $z->type;
+        }
+
+        return \App\Models\Warehouse\Position::where('code', $code)->exists() ? 'storage' : null;
     }
 
     private static function loc(Order $order): string
