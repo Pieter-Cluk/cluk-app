@@ -383,7 +383,7 @@ class Afrit6WorkspaceTest extends TestCase
         $this->assertGreaterThan(35000, $s->total_cents);
         $manager = $this->staff('manager');
         $card = '/afrit6-staff/members/'.$m->id;
-        $this->actingAs($manager, 'web')->get($card)->assertOk()->assertSee('to check in pre-invoicing')->assertSee('Recalculate')->assertSee("Don't invoice", false);
+        $this->actingAs($manager, 'web')->get($card)->assertOk()->assertSee('to check in pre-invoicing')->assertSee('Recalculate')->assertSee("Don't invoice");
 
         // The shelf was a mistake: corrected, recalculated, the proforma follows.
         $oops->update(['status' => 'declined']);
