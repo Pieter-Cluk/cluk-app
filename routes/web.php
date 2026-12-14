@@ -473,6 +473,8 @@ Route::middleware('auth:web')->group(function () {
         });
         Route::put('/members/{member}/door-code', [StaffWorkspaceController::class, 'doorCode'])->whereNumber('member')->middleware('right:afrit6.door_codes')->name('door');
         Route::post('/members/{member}/statements', [StaffWorkspaceController::class, 'storeStatement'])->whereNumber('member')->middleware('level:afrit6,3')->name('statements.store');
+        Route::post('/members/{member}/statements/{statement}/recalc', [StaffWorkspaceController::class, 'recalcStatement'])->whereNumber(['member', 'statement'])->middleware('level:afrit6,3')->name('statements.recalc');
+        Route::post('/members/{member}/statements/{statement}/void', [StaffWorkspaceController::class, 'voidStatement'])->whereNumber(['member', 'statement'])->middleware('level:afrit6,3')->name('statements.void');
         // The owner's tools (right off for everyone by default).
         Route::middleware('right:afrit6.manage_members')->group(function () {
             Route::get('/members/new', [MemberManageController::class, 'create'])->name('manage.create');

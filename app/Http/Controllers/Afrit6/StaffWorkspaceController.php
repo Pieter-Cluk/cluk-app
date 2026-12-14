@@ -137,4 +137,29 @@ class StaffWorkspaceController extends Controller
 
         return back()->with('status', __('workspace.staff.statement_saved', ['total' => Pricing::eur($statement->total_cents)]));
     }
+
+    /** Make the statement again from the corrected data (before it is invoiced). */
+    public function recalcStatement(Request $request, Member $member, \App\Models\Afrit6\Statement $statement): RedirectResponse
+    {
+        abort_unless($statement->member_id === $member->id, 404);
+        if (! \App\Services\Afrit6\Statements::open($statement)) {
+            return back()->with('error', __('workspace.statement.already_sent'));
+        }
+        \App\Services\Afrit6\Statements::recalculate($statement, $request->user());
+
+        return redirect()->to(route('afrit6.staff.show', $member).'#statements')->with('status', __('workspace.statement.recalculated', ['total' => Pricing::eur($statement->fresh()->total_cents)]));
+    }
+
+    /** Don't invoice this month (a mistake, a test): out of pre-invoicing, with the reason. */
+    public function voidStatement(Request $request, Member $member, \App\Models\Afrit6\Statement $statement): RedirectResponse
+    {
+        abort_unless($statement->member_id === $member->id, 404);
+        if (! \App\Services\Afrit6\Statements::open($statement)) {
+            return back()->with('error', __('workspace.statement.already_sent'));
+        }
+        $reason = $request->validate(['reason' => ['required', 'string', 'max:500']], ['reason.required' => __('finance.no_invoice.reason_needed')])['reason'];
+        \App\Services\Afrit6\Statements::dontInvoice($statement, $reason, $request->user());
+
+        return redirect()->to(route('afrit6.staff.show', $member).'#statements')->with('status', __('workspace.statement.voided'));
+    }
 }

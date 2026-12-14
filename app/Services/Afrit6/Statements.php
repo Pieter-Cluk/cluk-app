@@ -38,6 +38,55 @@ class Statements
         return $statement;
     }
 
+    /** The proforma of a statement (the latest one, cancelled or not). */
+    public static function proforma(Statement $s): ?\App\Models\Finance\PreInvoice
+    {
+        return \App\Models\Finance\PreInvoice::where('source_type', 'afrit6')->where('source_id', $s->id)->latest('id')->first();
+    }
+
+    /** Can still be changed: not sent to the customer yet. */
+    public static function open(Statement $s): bool
+    {
+        $pf = self::proforma($s);
+
+        return ! $pf || in_array($pf->status, ['check', 'back', 'cancelled'], true);
+    }
+
+    /**
+     * Fix a mistake before it is invoiced: the statement is made again from what is in the app now
+     * (corrected places, dates, services), and its proforma follows. Nothing left to bill: it is not invoiced.
+     */
+    public static function recalculate(Statement $s, User $by): Statement
+    {
+        abort_unless(self::open($s), 409);
+        $bill = (new StatementBuilder($s->member))->build($s->period_start);
+        if (! $bill['lines']) {
+            self::dontInvoice($s, __('workspace.statement.nothing_left'), $by);
+
+            return $s;
+        }
+        $old = $s->total_cents;
+        $s->update(['lines' => $bill['lines'], 'total_cents' => $bill['total_cents']]);
+        PreInvoices::make('afrit6', $s, $by);
+        AuditLog::record('afrit6.statement_recalculated', $s->member, [
+            'period' => $s->period_start->format('d/m/Y').' – '.$s->period_end->format('d/m/Y'), 'total' => Pricing::eur($old).' → '.Pricing::eur($s->total_cents),
+        ], $by);
+
+        return $s;
+    }
+
+    /** Not invoiced at all (a customer's mistake, a test, a gesture): the proforma leaves pre-invoicing, with the reason. */
+    public static function dontInvoice(Statement $s, string $reason, User $by): void
+    {
+        abort_unless(self::open($s), 409);
+        $pf = self::proforma($s);
+        if ($pf && $pf->status !== 'cancelled') {
+            $pf->update(['status' => 'cancelled', 'no_invoice_reason' => $reason, 'cancelled_by_id' => $by->id, 'cancelled_at' => now()]);
+            AuditLog::record('finance.pf_cancelled', $pf, ['reason' => $reason], $by);
+        }
+        AuditLog::record('afrit6.statement_not_invoiced', $s->member, ['period' => $s->period_start->format('d/m/Y').' – '.$s->period_end->format('d/m/Y'), 'reason' => $reason], $by);
+    }
+
     /** Members whose contract month ends today and who have something on the bill: their statement is made tomorrow morning. */
     public static function endingToday(): \Illuminate\Support\Collection
     {

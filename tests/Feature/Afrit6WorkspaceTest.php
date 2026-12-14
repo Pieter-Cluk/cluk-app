@@ -374,6 +374,41 @@ class Afrit6WorkspaceTest extends TestCase
         $this->assertSame(1, \App\Services\Afrit6\Statements::monthly(Carbon::parse('2026-12-18')));
     }
 
+    public function test_a_mistake_is_corrected_or_not_invoiced_before_the_invoice_goes_out(): void
+    {
+        $m = $this->member(); // contract month 14 Oct – 13 Nov
+        $oops = \App\Models\Afrit6\ServiceRequest::create(['member_id' => $m->id, 'kind' => 'shelf', 'status' => 'confirmed', 'date' => '2026-10-14', 'qty' => 1]);
+        $this->assertSame(1, \App\Services\Afrit6\Statements::monthly(Carbon::parse('2026-11-14')));
+        $s = Statement::firstOrFail();
+        $this->assertGreaterThan(35000, $s->total_cents);
+        $manager = $this->staff('manager');
+        $card = '/afrit6-staff/members/'.$m->id;
+        $this->actingAs($manager, 'web')->get($card)->assertOk()->assertSee('to check in pre-invoicing')->assertSee('Recalculate')->assertSee("Don't invoice", false);
+
+        // The shelf was a mistake: corrected, recalculated, the proforma follows.
+        $oops->update(['status' => 'declined']);
+        $this->actingAs($manager, 'web')->post($card.'/statements/'.$s->id.'/recalc')->assertSessionHasNoErrors();
+        $this->assertSame(35000, $s->fresh()->total_cents);
+        $pf = \App\Models\Finance\PreInvoice::where('source_type', 'afrit6')->where('status', '!=', 'cancelled')->firstOrFail();
+        $this->assertSame(35000, $pf->net_cents);
+
+        // Not to be invoiced at all: needs a reason, leaves pre-invoicing.
+        $this->actingAs($manager, 'web')->post($card.'/statements/'.$s->id.'/void', ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->actingAs($manager, 'web')->post($card.'/statements/'.$s->id.'/void', ['reason' => 'Test by the customer'])->assertSessionHasNoErrors();
+        $this->assertSame(['cancelled', 'Test by the customer'], [$pf->fresh()->status, $pf->fresh()->no_invoice_reason]);
+        $this->assertSame(0, \App\Models\Finance\PreInvoice::where('status', 'check')->count());
+        $this->actingAs($manager, 'web')->get($card)->assertOk()->assertSee('not invoiced')->assertSee('Test by the customer')->assertSee('Invoice after all (recalculated)');
+        $this->assertSame(0, \App\Services\Afrit6\Statements::monthly(Carbon::parse('2026-11-15'))); // not made again
+
+        // Invoice after all: a new proforma; once sent, no more changes here.
+        $this->actingAs($manager, 'web')->post($card.'/statements/'.$s->id.'/recalc')->assertSessionHasNoErrors();
+        $new = \App\Models\Finance\PreInvoice::where('source_type', 'afrit6')->where('status', 'check')->firstOrFail();
+        $new->update(['status' => 'sent']);
+        $this->actingAs($manager, 'web')->post($card.'/statements/'.$s->id.'/void', ['reason' => 'x'])->assertSessionHas('error');
+        $this->assertSame('sent', $new->fresh()->status);
+        $this->actingAs($this->staff('workspace-host'), 'web')->post($card.'/statements/'.$s->id.'/recalc')->assertForbidden();
+    }
+
     public function test_staff_add_and_end_desks_without_double_booking(): void
     {
         $host = $this->staff('workspace-host');

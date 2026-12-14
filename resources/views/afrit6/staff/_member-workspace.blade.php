@@ -129,7 +129,10 @@
     @foreach ([['workspace.staff.bill_title', $bill], ['workspace.staff.last_bill', $lastBill]] as [$label, $b])
         <h2 class="h2">{{ __($label) }}</h2>
         @include('afrit6._bill', ['bill' => $b])
-        @if ($canStatement && $b['lines'])
+        @php($saved = $statements->first(fn ($s) => $s->period_start->isSameDay($b['start'])))
+        @if ($saved)
+            <p class="muted small">{{ __('workspace.statement.saved_already') }} <a href="#statements">{{ __('workspace.staff.statements') }} ↓</a></p>
+        @elseif ($canStatement && $b['lines'])
             <form method="post" action="{{ route('afrit6.staff.statements.store', $member) }}">
                 @csrf <input type="hidden" name="day" value="{{ $b['start']->toDateString() }}">
                 <button class="btn" type="submit">{{ __('workspace.staff.save_statement') }}</button>
@@ -139,10 +142,31 @@
 @endif
 
 @if ($statements->isNotEmpty())
-    <section class="card">
+    <section class="card" id="statements">
         <h2>{{ __('workspace.staff.statements') }}</h2>
         @foreach ($statements as $s)
-            <div class="p-line"><span>{{ __('workspace.bill.period', ['from' => $s->period_start->format('d/m/Y'), 'to' => $s->period_end->format('d/m/Y')]) }} <small class="muted">{{ __('workspace.staff.by', ['name' => $s->createdBy?->name ?? '—']) }}</small></span><b>{{ $eur($s->total_cents) }}</b></div>
+            @php($pf = \App\Services\Afrit6\Statements::proforma($s))
+            @php($pfState = ! $pf ? 'none' : ($pf->status === 'cancelled' ? ($pf->no_invoice_reason ? 'not_invoiced' : 'none') : (in_array($pf->status, ['check', 'back'], true) ? 'to_check' : 'sent')))
+            <div class="p-line">
+                <span>{{ __('workspace.bill.period', ['from' => $s->period_start->format('d/m/Y'), 'to' => $s->period_end->format('d/m/Y')]) }}
+                    <span @class(['pill', 'pill-warn' => $pfState === 'to_check', 'pill-ok' => $pfState === 'sent', 'pill-off' => in_array($pfState, ['not_invoiced', 'none'], true)])>{{ __('workspace.statement.states.'.$pfState) }}</span>
+                    <small class="muted">{{ __('workspace.staff.by', ['name' => $s->createdBy?->name ?? '—']) }}@if ($pfState === 'not_invoiced') · “{{ $pf->no_invoice_reason }}”@endif</small></span>
+                <b @class(['muted' => $pfState === 'not_invoiced'])>{{ $eur($s->total_cents) }}</b>
+            </div>
+            @if ($canStatement && $pfState !== 'sent')
+                <div class="inline-form" style="margin:0 0 12px;flex-wrap:wrap">
+                    <form method="post" action="{{ route('afrit6.staff.statements.recalc', [$member, $s]) }}">@csrf<button class="btn btn-sm" type="submit" title="{{ __('workspace.statement.recalc_hint') }}">{{ __($pfState === 'not_invoiced' ? 'workspace.statement.recalc_again' : 'workspace.statement.recalc') }}</button></form>
+                    @if ($pfState !== 'not_invoiced')
+                        <details><summary class="btn btn-sm btn-danger">{{ __('workspace.statement.void') }}</summary>
+                            <form method="post" action="{{ route('afrit6.staff.statements.void', [$member, $s]) }}" class="inline-form mt-sm">@csrf
+                                <input name="reason" maxlength="500" required placeholder="{{ __('workspace.statement.void_reason') }}" aria-label="{{ __('workspace.statement.void_reason') }}">
+                                <button class="btn btn-sm btn-danger" type="submit">{{ __('workspace.statement.void_go') }}</button>
+                            </form>
+                        </details>
+                    @endif
+                </div>
+            @endif
         @endforeach
+        @if ($canStatement)<p class="muted small">{{ __('workspace.statement.hint') }}</p>@endif
     </section>
 @endif
