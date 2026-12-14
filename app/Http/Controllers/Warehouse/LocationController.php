@@ -84,11 +84,54 @@ class LocationController extends Controller
 
         return view('warehouse.settings.positions', [
             'floor' => $floor, 'rows' => $rows, 'row' => $row, 'racks' => $list->groupBy('rack')->map(fn ($r) => $r->groupBy('layer')),
-            'occupied' => Asset::whereIn('location', $codes)->selectRaw('location, count(*) as n')->groupBy('location')->pluck('n', 'location'),
+            'fill' => self::fillOf($list), 'contents' => $sel ? self::contents($sel) : null,
             'sel' => $sel, 'here' => $sel ? Asset::with('item')->where('location', $sel->code)->orderBy('code')->get() : collect(),
-            'holder' => $sel && $sel->use === 'afrit6' ? \App\Services\Afrit6\StoragePlaces::holder($sel) : null,
+            'holder' => $sel ? \App\Services\Afrit6\StoragePlaces::holder($sel) : null,
             'totals' => Position::where('active', true)->selectRaw('floor, kind, count(*) as n')->groupBy('floor', 'kind')->get(),
         ]);
+    }
+
+    /** What fills each place: dry hire, sales stock, Afrit 6 member, customer storage (in that order). */
+    public const FILLS = ['rental', 'sales', 'afrit6', 'customer'];
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Position>  $list
+     * @return array<string, list<string>> position code => what is in it
+     */
+    public static function fillOf($list): array
+    {
+        $codes = $list->pluck('code');
+        $ids = $list->pluck('code', 'id');
+        $sets = [
+            'rental' => Asset::whereIn('location', $codes)->where('status', '!=', Asset::RETIRED)->distinct()->pluck('location')
+                ->merge(Item::whereIn('position_code', $codes)->pluck('position_code'))
+                ->merge(\App\Models\Equipment\ItemPlace::whereIn('position_code', $codes)->where('qty', '>', 0)->pluck('position_code')),
+            'sales' => \App\Models\ProductSales\SalesItem::where('active', true)->whereIn('location', $codes)->pluck('location'),
+            'afrit6' => \App\Models\Afrit6\StoragePlace::whereNull('until_on')->whereIn('position_id', $ids->keys())
+                ->whereHas('request', fn ($q) => $q->runningStorage())->pluck('position_id')->map(fn ($id) => $ids[$id]),
+            'customer' => \App\Models\Storage\StoredPiece::whereIn('position_code', $codes)->where('status', '!=', 'out')->pluck('position_code')
+                ->merge(\App\Models\Storage\StoragePlace::whereIn('position_id', $ids->keys())->where(fn ($q) => $q->whereNull('until')->orWhereDate('until', '>=', today()))
+                    ->whereHas('contract', fn ($q) => $q->where('status', 'active'))->pluck('position_id')->map(fn ($id) => $ids[$id])),
+        ];
+        $out = [];
+        foreach (self::FILLS as $k) {
+            foreach ($sets[$k]->unique() as $code) {
+                $out[$code][] = $k;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Everything in one place, per kind, for the side card. */
+    public static function contents(Position $p): array
+    {
+        return [
+            'rental_items' => Item::where('position_code', $p->code)->orderBy('number')->get(['id', 'number', 'name'])
+                ->merge(Item::whereIn('id', \App\Models\Equipment\ItemPlace::where('position_code', $p->code)->where('qty', '>', 0)->pluck('item_id'))->get(['id', 'number', 'name']))->unique('id'),
+            'sales' => \App\Models\ProductSales\SalesItem::where('active', true)->where('location', $p->code)->orderBy('number')->get(),
+            'customer' => \App\Models\Storage\StoredPiece::with('item')->where('position_code', $p->code)->where('status', '!=', 'out')->orderBy('code')->get(),
+        ];
     }
 
     public function updatePosition(Request $request, Position $position): RedirectResponse

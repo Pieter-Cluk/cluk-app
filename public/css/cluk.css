@@ -1365,3 +1365,20 @@ details.card[open]>summary{margin-bottom:12px}
 @media (prefers-reduced-motion:reduce){.hot-dot{animation:none}}
 .place-pill{display:inline-block;position:relative}.place-pill>summary{cursor:pointer;list-style:none}.place-pill>summary::-webkit-details-marker{display:none}
 .place-pop{position:absolute;z-index:20;top:calc(100% + 4px);left:0;min-width:260px;display:grid;gap:8px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.14)}
+
+/* Storage places: what is in them. Green dry hire, blue sales stock, orange Afrit 6, purple customer storage. */
+:root{--fill-rental:#cfe6c4;--fill-sales:#bcd5f5;--fill-afrit6:#f6d9a6;--fill-customer:#dccdf3;--fill-rental-b:#52ae32;--fill-sales-b:#1f5fa8;--fill-afrit6-b:#8a6216;--fill-customer-b:#6b46a8}
+:root[data-theme="dark"]{--fill-rental:#2b4a22;--fill-sales:#1d3a5f;--fill-afrit6:#4d3a14;--fill-customer:#3a2d55;--fill-rental-b:#5cbf3a;--fill-sales-b:#8ab8ef;--fill-afrit6-b:#e8b860;--fill-customer-b:#b79ae8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--fill-rental:#2b4a22;--fill-sales:#1d3a5f;--fill-afrit6:#4d3a14;--fill-customer:#3a2d55;--fill-rental-b:#5cbf3a;--fill-sales-b:#8ab8ef;--fill-afrit6-b:#e8b860;--fill-customer-b:#b79ae8}}
+.wp-f-rental{background:var(--fill-rental);border-color:var(--fill-rental-b)}
+.wp-f-sales{background:var(--fill-sales);border-color:var(--fill-sales-b)}
+.wp-f-afrit6{background:var(--fill-afrit6);border-color:var(--fill-afrit6-b)}
+.wp-f-customer{background:var(--fill-customer);border-color:var(--fill-customer-b)}
+.wp-spot.wp-mix{background:linear-gradient(135deg,var(--wp-a) 50%,var(--wp-b) 50%)}
+.wp-use-afrit6{border:1px dashed var(--fill-afrit6-b)}
+.wp-use-sales{border:1px dashed var(--fill-sales-b)}
+.wp-use-customer{border:1px dashed var(--fill-customer-b)}
+.wp-spot{font-weight:600}
+.legend-row i[class^="wp-f-"],.legend-row i.wp-use-afrit6{display:inline-block;width:18px;height:12px;border-width:1px;border-style:solid;border-radius:3px;margin-right:6px;vertical-align:middle}
+.legend-row i.wp-use-afrit6{border-style:dashed;background:var(--surface)}
+.wp-dot{display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid;margin-right:6px;vertical-align:middle}

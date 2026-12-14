@@ -58,4 +58,19 @@ class PlacesOnOffTest extends TestCase
         $this->actingAs($admin, 'web')->post($url, ['scope' => 'rack', 'active' => 0])->assertSessionHasErrors('active'); // the clamps are kept on GA1C1
         $this->assertTrue(Position::where('code', 'GA1C1')->value('active'));
     }
+
+    public function test_the_map_shows_what_is_in_each_place_by_colour(): void
+    {
+        $admin = $this->admin();
+        $item = Item::create(['number' => 'LT-Y', 'kind' => 'item', 'name' => 'Spot', 'serial' => true]);
+        Asset::create(['item_id' => $item->id, 'code' => 'LT-Y1', 'status' => Asset::AVAILABLE, 'location' => 'GA1A1']);
+        \App\Models\ProductSales\SalesItem::create(['number' => 'S-200001', 'brand' => 'Shure', 'type' => 'SM58', 'unit' => 'piece', 'list_price_cents' => 11900, 'active' => true, 'stock_qty' => 12, 'location' => 'GA1A2']);
+        \App\Models\ProductSales\SalesItem::create(['number' => 'S-200002', 'brand' => 'Neutrik', 'type' => 'NC3', 'unit' => 'piece', 'list_price_cents' => 500, 'active' => true, 'stock_qty' => 40, 'location' => 'GA1A1']);
+
+        $html = $this->actingAs($admin, 'web')->get('/settings/warehouse-locations/positions?floor=G&row=A&p=GA1A2')->assertOk()
+            ->assertSee('Sales stock')->assertSee('S-200001')->assertSee('stock 12')->getContent();
+        $this->assertMatchesRegularExpression('/GA1A2[^"]*"[^>]*wp-f-sales/', $html);
+        $this->assertMatchesRegularExpression('/GA1A1[^"]*"[^>]*wp-f-rental[^>]*wp-mix/', $html); // dry hire and sales together
+        $this->actingAs($admin, 'web')->get('/settings/warehouse-locations/positions?floor=G&row=A&p=GA1A1')->assertOk()->assertSee('LT-Y1')->assertSee('S-200002');
+    }
 }

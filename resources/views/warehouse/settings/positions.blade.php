@@ -35,14 +35,23 @@
                         @foreach ($layers as $layer => $spots)
                             <div class="wp-layer"><span class="wp-layer-name">{{ $layer }}</span>
                                 @foreach ($spots as $p)
-                                    <a href="{{ route('locations.positions', ['floor' => $floor, 'row' => $row, 'p' => $p->code]) }}" title="{{ $p->code }}" @class(['wp-spot', 'wp-'.$p->kind, 'wp-occ' => ($occupied[$p->code] ?? 0) > 0, 'wp-a6' => $p->use === 'afrit6', 'wp-sales' => $p->use === 'sales', 'wp-on' => $sel?->is($p), 'wp-inactive' => ! $p->active])>{{ $p->layer }}{{ $p->spot }}</a>
+                                    @php($in = $fill[$p->code] ?? [])
+                                    <a href="{{ route('locations.positions', ['floor' => $floor, 'row' => $row, 'p' => $p->code]) }}"
+                                       title="{{ $p->code }}{{ $in ? ' · '.collect($in)->map(fn ($k) => __('warehouse.settings.fills.'.$k))->implode(' + ') : ($p->use !== 'rental' ? ' · '.__('warehouse.settings.uses.'.$p->use) : '') }}"
+                                       @class(['wp-spot', 'wp-'.$p->kind, 'wp-f-'.($in[0] ?? 'none') => true, 'wp-mix' => count($in) > 1, 'wp-use-'.$p->use => ! $in && $p->use !== 'rental', 'wp-on' => $sel?->is($p), 'wp-inactive' => ! $p->active])
+                                       @if (count($in) > 1) style="--wp-a:var(--fill-{{ $in[0] }});--wp-b:var(--fill-{{ $in[1] }})" @endif>{{ $p->layer }}{{ $p->spot }}</a>
                                 @endforeach
                             </div>
                         @endforeach
                     </div>
                 @endforeach
             </div>
-            <div class="legend-row"><span><i class="wp-pallet"></i>{{ __('warehouse.settings.pallet') }}</span><span><i class="wp-shelf"></i>{{ __('warehouse.settings.shelf') }}</span><span><i class="wp-occ"></i>{{ __('warehouse.settings.occupied') }}</span><span><i class="wp-a6"></i>{{ __('warehouse.settings.uses.afrit6') }}</span><span><i class="wp-inactive"></i>{{ __('warehouse.settings.inactive') }}</span></div>
+            <div class="legend-row">
+                @foreach (\App\Http\Controllers\Warehouse\LocationController::FILLS as $k)<span><i class="wp-f-{{ $k }}"></i>{{ __('warehouse.settings.fills.'.$k) }}</span>@endforeach
+                <span><i class="wp-use-afrit6"></i>{{ __('warehouse.settings.reserved_free') }}</span>
+                <span><i class="wp-inactive"></i>{{ __('warehouse.settings.inactive') }}</span>
+                <span class="muted">{{ __('warehouse.settings.wide_narrow') }}</span>
+            </div>
             @if ($floor === 'M')<p class="muted small">{{ __('warehouse.settings.mezzanine_note') }}</p>@endif
         </section>
 
@@ -56,8 +65,22 @@
                     <dl class="facts">
                         <dt>{{ __('warehouse.settings.type') }}</dt><dd>{{ __('warehouse.settings.'.$sel->kind) }}</dd>
                         <dt>{{ __('warehouse.settings.size') }}</dt><dd>{{ $sel->kind === 'shelf' ? __('warehouse.settings.shelf_size_v') : __('warehouse.settings.pallet_size_v') }}</dd>
-                        <dt>{{ __('warehouse.settings.now') }}</dt><dd>@if ($here->isEmpty()){{ __('warehouse.settings.free') }}@else{{ $here->map(fn ($a) => $a->code)->implode(', ') }}@endif</dd>
-                        @if ($sel->use === 'afrit6')<dt>{{ __('warehouse.settings.a6_member') }}</dt><dd>@if ($holder)@if (Route::has('afrit6.staff.show') && auth()->user()->canUseModule('afrit6'))<a href="{{ route('afrit6.staff.show', $holder->member_id) }}#storage">{{ $holder->member?->companyName() }}</a>@else{{ $holder->member?->companyName() }}@endif <small class="muted">{{ __('workspace.services.since', ['date' => $holder->date->format('d/m/Y')]) }}</small>@else{{ __('warehouse.settings.a6_free') }}@endif</dd>@endif
+                        @php($empty = $here->isEmpty() && $contents['rental_items']->isEmpty() && $contents['sales']->isEmpty() && $contents['customer']->isEmpty() && ! $holder)
+                        <dt>{{ __('warehouse.settings.now') }}</dt><dd>@if ($empty){{ __('warehouse.settings.free') }}@else{{ collect($fill[$sel->code] ?? [])->map(fn ($k) => __('warehouse.settings.fills.'.$k))->implode(' + ') }}@endif</dd>
+                        @if ($here->isNotEmpty() || $contents['rental_items']->isNotEmpty())
+                            <dt><i class="wp-dot wp-f-rental"></i>{{ __('warehouse.settings.fills.rental') }}</dt>
+                            <dd>@foreach ($here as $a)<a href="{{ route('equipment.show', $a->item_id) }}"><code>{{ $a->code }}</code></a> <small class="muted">{{ $a->item?->name }}</small><br>@endforeach
+                                @foreach ($contents['rental_items'] as $it)<a href="{{ route('equipment.show', $it->id) }}">{{ $it->number }}</a> <small class="muted">{{ $it->name }}</small><br>@endforeach</dd>
+                        @endif
+                        @if ($contents['sales']->isNotEmpty())
+                            <dt><i class="wp-dot wp-f-sales"></i>{{ __('warehouse.settings.fills.sales') }}</dt>
+                            <dd>@foreach ($contents['sales'] as $si)<a href="{{ route('psales.items', ['item' => $si->id]) }}">{{ $si->number }}</a> <small class="muted">{{ trim($si->brand.' '.$si->type) ?: $si->description }} · {{ __('warehouse.settings.in_stock', ['n' => $si->stock_qty]) }}</small><br>@endforeach</dd>
+                        @endif
+                        @if ($contents['customer']->isNotEmpty())
+                            <dt><i class="wp-dot wp-f-customer"></i>{{ __('warehouse.settings.fills.customer') }}</dt>
+                            <dd>@foreach ($contents['customer'] as $sp)<code>{{ $sp->code }}</code> <small class="muted">{{ $sp->item?->name }}</small><br>@endforeach</dd>
+                        @endif
+                        @if ($sel->use === 'afrit6' || $holder)<dt><i class="wp-dot wp-f-afrit6"></i>{{ __('warehouse.settings.a6_member') }}</dt><dd>@if ($holder)@if (Route::has('afrit6.staff.show') && auth()->user()->canUseModule('afrit6'))<a href="{{ route('afrit6.staff.show', $holder->member_id) }}#storage">{{ $holder->member?->companyName() }}</a>@else{{ $holder->member?->companyName() }}@endif <small class="muted">{{ __('workspace.services.since', ['date' => $holder->date->format('d/m/Y')]) }}</small>@else{{ __('warehouse.settings.a6_free') }}@endif</dd>@endif
                     </dl>
                     <form method="post" action="{{ route('locations.position.update', $sel) }}" class="inline-form">@csrf @method('PUT')
                         <select name="use" aria-label="{{ __('warehouse.settings.used_for') }}">@foreach (\App\Models\Warehouse\Position::USES as $u)<option value="{{ $u }}" @selected($sel->use === $u)>{{ __('warehouse.settings.uses.'.$u) }}</option>@endforeach</select>
