@@ -214,9 +214,9 @@ class WarehouseCarriersTest extends TestCase
         \App\Models\Warehouse\Check::create(['asset_id' => $p[1]->id, 'cleaned_at' => now(), 'dirt' => 1, 'started_at' => now()]);
         \App\Models\Warehouse\Check::create(['asset_id' => $p[2]->id, 'cleaned_at' => now(), 'dirt' => 1, 'started_at' => now()]);
 
-        \App\Services\Warehouse\Checks::finish($p[1]->fresh(), [], [], [], true, $this->crew);
+        \App\Services\Warehouse\Checks::finish($p[1]->fresh(), array_fill_keys(\App\Services\Warehouse\Checks::tests($p[1]), 'ok'), [], [], true, $this->crew);
         $this->assertSame(Asset::AVAILABLE, $p[1]->fresh()->status); // parked: ready now
-        \App\Services\Warehouse\Checks::finish($p[2]->fresh(), [], [], [], true, $this->crew);
+        \App\Services\Warehouse\Checks::finish($p[2]->fresh(), array_fill_keys(\App\Services\Warehouse\Checks::tests($p[2]), 'ok'), [], [], true, $this->crew);
         $this->assertSame(Asset::CHECK, $p[2]->fresh()->status); // on the bench: released when it goes to a rack
         $this->actingAs($this->crew)->post('/w/pick/'.$order->id.'/scan', ['code' => 'LT-0001'])->assertSessionHasNoErrors();
     }
