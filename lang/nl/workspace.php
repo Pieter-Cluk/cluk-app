@@ -401,6 +401,7 @@ return [
         'not_afrit6' => ':place is geen Afrit 6-plaats (Magazijn › Plaatsen).',
         'taken' => ':place is al van :name.',
         'portal' => 'Jouw plaats: :places',
+        'has_other' => ':place is niet vrij: er ligt :what.',
         'since' => 'sinds :date',
         'from_on' => 'In gebruik vanaf',
         'save_from' => 'Bewaren',

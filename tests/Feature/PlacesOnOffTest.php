@@ -71,6 +71,15 @@ class PlacesOnOffTest extends TestCase
             ->assertSee('Sales stock')->assertSee('S-200001')->assertSee('stock 12')->getContent();
         $this->assertMatchesRegularExpression('/GA1A2[^"]*"[^>]*wp-f-sales/', $html);
         $this->assertMatchesRegularExpression('/GA1A1[^"]*"[^>]*wp-f-rental[^>]*wp-mix/', $html); // dry hire and sales together
-        $this->actingAs($admin, 'web')->get('/settings/warehouse-locations/positions?floor=G&row=A&p=GA1A1')->assertOk()->assertSee('LT-Y1')->assertSee('S-200002');
+        $this->actingAs($admin, 'web')->get('/settings/warehouse-locations/positions?floor=G&row=A&p=GA1A1')->assertOk()->assertSee('LT-Y1')->assertSee('S-200002')->assertDontSee('<dd>Free</dd>', false);
+        // A counted dry-hire item kept there: rental colour, listed, and not offered to an Afrit 6 member.
+        Position::where('code', 'GA1B2')->update(['use' => 'afrit6']);
+        Item::create(['number' => 'RIG-SL', 'kind' => 'item', 'name' => 'Safety', 'serial' => false, 'stock_qty' => 20, 'position_code' => 'GA1B2']);
+        $html = $this->actingAs($admin, 'web')->get('/settings/warehouse-locations/positions?floor=G&row=A&p=GA1B2')->assertOk()->assertSee('RIG-SL')->getContent();
+        $this->assertMatchesRegularExpression('/GA1B2[^"]*"[^>]*wp-f-rental/', $html);
+        $m = \App\Models\Member::factory()->active()->create();
+        $r = \App\Models\Afrit6\ServiceRequest::create(['member_id' => $m->id, 'kind' => 'shelf', 'status' => 'confirmed', 'date' => today(), 'qty' => 1]);
+        $this->assertFalse(\App\Services\Afrit6\StoragePlaces::choices($r)->pluck('code')->contains('GA1B2'));
+        $this->assertNotNull(\App\Services\Afrit6\StoragePlaces::problem($r, Position::where('code', 'GA1B2')->first()));
     }
 }

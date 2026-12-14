@@ -44,10 +44,18 @@ class StoragePlaces
     public static function choices(ServiceRequest $r): Collection
     {
         $held = self::held();
+        $list = Position::where('use', 'afrit6')->where('active', true)->orderBy('code')->get();
+        $busy = self::busyWithOther($list);
 
-        return Position::where('use', 'afrit6')->where('active', true)->orderBy('code')->get()
-            ->reject(fn (Position $p) => isset($held[$p->code]))
+        return $list->reject(fn (Position $p) => isset($held[$p->code]) || isset($busy[$p->code]))
             ->sortBy(fn (Position $p) => ($p->kind === $r->kind ? '0' : '1').$p->code)->values();
+    }
+
+    /** Places with dry-hire, sales or customer goods in them are not free for a member. */
+    private static function busyWithOther(Collection $positions): array
+    {
+        return collect(\App\Http\Controllers\Warehouse\LocationController::fillOf($positions))
+            ->map(fn ($kinds) => array_values(array_diff($kinds, ['afrit6'])))->filter()->all();
     }
 
     /** Why this place can't go to this request, or null when it can. */
@@ -58,6 +66,9 @@ class StoragePlaces
         }
         if ($p->use !== 'afrit6' || ! $p->active) {
             return __('workspace.places.not_afrit6', ['place' => $p->code]);
+        }
+        if ($what = self::busyWithOther(collect([$p]))[$p->code] ?? null) {
+            return __('workspace.places.has_other', ['place' => $p->code, 'what' => collect($what)->map(fn ($k) => __('warehouse.settings.fills.'.$k))->implode(' + ')]);
         }
         if ($other = self::holder($p, $r->id)) {
             return __('workspace.places.taken', ['place' => $p->code, 'name' => $other->member?->companyName() ?? '—']);
