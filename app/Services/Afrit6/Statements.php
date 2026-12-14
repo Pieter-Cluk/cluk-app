@@ -80,7 +80,7 @@ class Statements
     {
         abort_unless(self::open($s), 409);
         $pf = self::proforma($s);
-        if ($pf && $pf->status !== 'cancelled') {
+        if ($pf && ($pf->status !== 'cancelled' || ! $pf->no_invoice_reason)) {
             $pf->update(['status' => 'cancelled', 'no_invoice_reason' => $reason, 'cancelled_by_id' => $by->id, 'cancelled_at' => now()]);
             AuditLog::record('finance.pf_cancelled', $pf, ['reason' => $reason], $by);
         }
