@@ -401,5 +401,12 @@ return [
         'not_afrit6' => ':place no es una ubicación Afrit 6 (Almacén › Ubicaciones).',
         'taken' => ':place ya pertenece a :name.',
         'portal' => 'Tu ubicación: :places',
+        'since' => 'desde :date',
+        'from_on' => 'En uso desde',
+        'save_from' => 'Guardar',
+        'until_on' => 'Último día en uso',
+        'billed_hint' => 'Se factura por día: desde el primer día hasta el último incluido.',
+        'freed_list' => 'Liberados recientemente:',
+        'from_saved' => 'Fecha de inicio guardada.',
     ],
 ];

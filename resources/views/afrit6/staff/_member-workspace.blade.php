@@ -51,19 +51,42 @@
         </div>
         <div class="inline-form" style="flex-wrap:wrap;margin:4px 0 12px">
             @forelse ($r->places as $p)
-                <span class="pill">{{ $p->code }} <small class="muted">{{ __('warehouse.settings.'.$p->kind) }}</small>
-                    @if ($canDesks)<form method="post" action="{{ route('afrit6.staff.places.remove', [$r, $p]) }}" style="display:inline" onsubmit="return confirm(@js(__('workspace.places.free_confirm', ['place' => $p->code])))">@csrf @method('DELETE')<button class="linkbtn" type="submit" aria-label="{{ __('workspace.places.free') }} {{ $p->code }}">×</button></form>@endif
-                </span>
+                @php($since = $p->pivot->from_on ? \Illuminate\Support\Carbon::parse($p->pivot->from_on) : null)
+                @if ($canDesks)
+                    <details class="place-pill">
+                        <summary class="pill">{{ $p->code }} <small class="muted">{{ __('warehouse.settings.'.$p->kind) }}@if ($since) · {{ __('workspace.places.since', ['date' => $since->format('d/m')]) }}@endif</small> ▾</summary>
+                        <div class="place-pop">
+                            <form method="post" action="{{ route('afrit6.staff.places.from', [$r, $p]) }}" class="inline-form">@csrf @method('PATCH')
+                                <label class="field"><span>{{ __('workspace.places.from_on') }}</span><input type="date" name="from_on" value="{{ $since?->toDateString() }}" min="{{ $r->date->toDateString() }}" required></label>
+                                <button class="btn btn-sm" type="submit">{{ __('workspace.places.save_from') }}</button>
+                            </form>
+                            <form method="post" action="{{ route('afrit6.staff.places.remove', [$r, $p]) }}" class="inline-form" onsubmit="return confirm(@js(__('workspace.places.free_confirm', ['place' => $p->code])))">@csrf @method('DELETE')
+                                <label class="field"><span>{{ __('workspace.places.until_on') }}</span><input type="date" name="until_on" value="{{ today()->toDateString() }}" min="{{ $since?->toDateString() }}"></label>
+                                <button class="btn btn-sm btn-danger" type="submit">{{ __('workspace.places.free') }}</button>
+                            </form>
+                            <small class="muted">{{ __('workspace.places.billed_hint') }}</small>
+                        </div>
+                    </details>
+                @else
+                    <span class="pill">{{ $p->code }} <small class="muted">{{ __('warehouse.settings.'.$p->kind) }}@if ($since) · {{ __('workspace.places.since', ['date' => $since->format('d/m')]) }}@endif</small></span>
+                @endif
             @empty
                 <span class="txt-warn small">{{ __('workspace.places.none_yet') }}</span>
             @endforelse
             @if ($r->places->count() > $r->qty)<span class="txt-warn small">{{ __('workspace.places.more_than', ['n' => $r->places->count(), 'qty' => $r->qty]) }}</span>@endif
         </div>
+        @php($freed = $r->placeUses->filter(fn ($u) => $u->until_on && $u->until_on->gte(today()->subDays(62))))
+        @if ($freed->isNotEmpty())
+            <p class="muted small">{{ __('workspace.places.freed_list') }}
+                @foreach ($freed as $u){{ $u->position?->code }} ({{ $u->from_on?->format('d/m') }} – {{ $u->until_on->format('d/m') }})@if (! $loop->last), @endif @endforeach
+            </p>
+        @endif
         @if ($canDesks)
             @if ($placeChoices[$r->id]->isNotEmpty())
                 <form method="post" action="{{ route('afrit6.staff.places.add', $r) }}" class="inline-form">
                     @csrf
                     <select name="position_id" aria-label="{{ __('workspace.places.pick') }}">@foreach ($placeChoices[$r->id] as $p)<option value="{{ $p->id }}">{{ $p->code }} · {{ __('warehouse.settings.'.$p->kind) }}</option>@endforeach</select>
+                    <input type="date" name="from_on" value="{{ today()->max($r->date)->toDateString() }}" min="{{ $r->date->toDateString() }}" aria-label="{{ __('workspace.places.from_on') }}" title="{{ __('workspace.places.from_on') }}">
                     <button class="btn" type="submit">{{ __('workspace.places.set') }}</button>
                 </form>
             @else

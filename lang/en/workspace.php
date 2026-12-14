@@ -401,5 +401,12 @@ return [
         'not_afrit6' => ':place is not an Afrit 6 place (Warehouse › Places).',
         'taken' => ':place already belongs to :name.',
         'portal' => 'Your place: :places',
+        'since' => 'since :date',
+        'from_on' => 'In use from',
+        'save_from' => 'Save',
+        'until_on' => 'Last day used',
+        'billed_hint' => 'Billed per day: from the first day up to and including the last day.',
+        'freed_list' => 'Freed recently:',
+        'from_saved' => 'Start date saved.',
     ],
 ];

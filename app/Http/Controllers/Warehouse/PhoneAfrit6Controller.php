@@ -94,9 +94,9 @@ class PhoneAfrit6Controller extends Controller
         $scans = $task->scans ?? [];
         $scans[] = ['code' => $code, 'at' => now()->toIso8601String(), 'by' => $request->user()->id];
         $task->update(['scans' => $scans]);
-        if ($pos && ! $task->places()->where('warehouse_positions.id', $pos->id)->exists()) {
-            $task->places()->attach($pos->id, ['assigned_by_id' => $request->user()->id]);
-            AuditLog::record('afrit6.place_set', $task->member, ['place' => $pos->code, 'request' => $task->id, 'kind' => $task->kind], $request->user());
+        if ($pos) {
+            // From the storage's first day when it is scanned in on (or before) that day, otherwise from today.
+            \App\Services\Afrit6\StoragePlaces::add($task, $pos, $request->user(), $task->date->gt(today()) ? $task->date : today());
         }
 
         return back()->with('status', __('warehouse.a6.scanned', ['place' => Moves::label($code)]));

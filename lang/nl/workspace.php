@@ -401,5 +401,12 @@ return [
         'not_afrit6' => ':place is geen Afrit 6-plaats (Magazijn › Plaatsen).',
         'taken' => ':place is al van :name.',
         'portal' => 'Jouw plaats: :places',
+        'since' => 'sinds :date',
+        'from_on' => 'In gebruik vanaf',
+        'save_from' => 'Bewaren',
+        'until_on' => 'Laatste dag in gebruik',
+        'billed_hint' => 'Per dag gefactureerd: vanaf de eerste dag tot en met de laatste dag.',
+        'freed_list' => 'Onlangs vrijgemaakt:',
+        'from_saved' => 'Startdatum bewaard.',
     ],
 ];

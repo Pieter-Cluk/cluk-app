@@ -1363,3 +1363,5 @@ details.card[open]>summary{margin-bottom:12px}
 .hot-go{font-weight:800}
 @media (max-width:720px){.hot-bar{padding:10px 16px}}
 @media (prefers-reduced-motion:reduce){.hot-dot{animation:none}}
+.place-pill{display:inline-block;position:relative}.place-pill>summary{cursor:pointer;list-style:none}.place-pill>summary::-webkit-details-marker{display:none}
+.place-pop{position:absolute;z-index:20;top:calc(100% + 4px);left:0;min-width:260px;display:grid;gap:8px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.14)}

@@ -100,9 +100,15 @@ class StatementBuilder
             ->whereIn('kind', ['shelf', 'pallet', 'packing', 'receive', 'send'])
             ->whereIn('status', [ServiceRequest::CONFIRMED, ServiceRequest::DONE, ServiceRequest::WAITING])
             ->where('date', '<=', $end->toDateString())
-            ->orderBy('date')->get()->filter->isBillable();
+            ->with('placeUses.position')->orderBy('date')->get()->filter->isBillable();
         foreach ($requests as $q) {
-            if ($q->isStorage()) {
+            if ($q->isStorage() && $q->placeUses->isNotEmpty()) {
+                if ($q->ends_on && $q->ends_on->lt($start)) {
+                    continue;
+                }
+                array_push($lines, ...$this->placeLines($q, $start, $end, $locale, $d));
+            } elseif ($q->isStorage()) {
+                // No exact place set yet: the rented number, from the storage's first day.
                 if ($q->ends_on && $q->ends_on->lt($start)) {
                     continue;
                 }
@@ -151,6 +157,49 @@ class StatementBuilder
             'lines' => $lines,
             'total_cents' => array_sum(array_column($lines, 'amount_cents')),
         ];
+    }
+
+    /**
+     * Storage with exact places: each place is billed for the days it was used in this month
+     * (from the day it was set, until the day it was freed). Places with the same kind and the same days share one line.
+     *
+     * @return list<array{type:string, text:string, qty:float, unit_cents:int, amount_cents:int}>
+     */
+    private function placeLines(ServiceRequest $q, Carbon $start, Carbon $end, string $locale, \Closure $d): array
+    {
+        $groups = [];
+        foreach ($q->placeUses as $use) {
+            $from = ($use->from_on ?? $q->date)->max($q->date)->max($start);
+            $to = $end->copy();
+            foreach ([$use->until_on, $q->ends_on] as $stop) {
+                if ($stop && $stop->lt($to)) {
+                    $to = $stop->copy();
+                }
+            }
+            if ($to->lt($from)) {
+                continue;
+            }
+            $kind = in_array($use->position?->kind, ServiceRequest::STORAGE, true) ? $use->position->kind : $q->kind;
+            $key = $kind.'|'.$from->toDateString().'|'.$to->toDateString();
+            $groups[$key] ??= ['kind' => $kind, 'from' => $from, 'to' => $to, 'codes' => []];
+            $groups[$key]['codes'][] = $use->position?->code ?? '?';
+        }
+        ksort($groups);
+        $lines = [];
+        foreach ($groups as $g) {
+            $n = count($g['codes']);
+            $days = self::days($g['from'], $g['to']);
+            $unit = Pricing::dayPrice($g['kind']);
+            $lines[] = [
+                'type' => $g['kind'],
+                'text' => __('workspace.bill.'.$g['kind'], ['qty' => $n, 'from' => $d($g['from']), 'to' => $d($g['to']), 'days' => $days], $locale).' · '.implode(', ', $g['codes']),
+                'qty' => $n * $days,
+                'unit_cents' => $unit,
+                'amount_cents' => $n * $days * $unit,
+            ];
+        }
+
+        return $lines;
     }
 
     /** Calendar days from $a to $b, both included (safe across summer/winter time). */

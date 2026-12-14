@@ -401,5 +401,12 @@ return [
         'not_afrit6' => ':place n’est pas un emplacement Afrit 6 (Entrepôt › Emplacements).',
         'taken' => ':place appartient déjà à :name.',
         'portal' => 'Votre emplacement : :places',
+        'since' => 'depuis le :date',
+        'from_on' => 'Utilisé à partir du',
+        'save_from' => 'Enregistrer',
+        'until_on' => 'Dernier jour utilisé',
+        'billed_hint' => 'Facturé par jour : du premier jour jusqu’au dernier jour inclus.',
+        'freed_list' => 'Libérés récemment :',
+        'from_saved' => 'Date de début enregistrée.',
     ],
 ];

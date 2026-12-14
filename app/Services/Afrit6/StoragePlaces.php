@@ -3,16 +3,19 @@
 namespace App\Services\Afrit6;
 
 use App\Models\Afrit6\ServiceRequest;
+use App\Models\Afrit6\StoragePlace;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\Warehouse\Position;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Which shelf or pallet place belongs to which member: a place is linked to a running storage request.
  * Only places marked "Afrit 6" in Warehouse › Places can be used, and one place belongs to one member at a time.
- * When the storage ends, the place is free again (the link stays as history).
+ * A place is billed per day: from the day it is set until the day it is freed (that row stays for the bill).
+ * When the storage ends, the place is free again.
  */
 class StoragePlaces
 {
@@ -63,7 +66,7 @@ class StoragePlaces
         return null;
     }
 
-    public static function add(ServiceRequest $r, Position $p, User $by): void
+    public static function add(ServiceRequest $r, Position $p, User $by, ?Carbon $from = null): void
     {
         if ($why = self::problem($r, $p)) {
             throw ValidationException::withMessages(['place' => $why]);
@@ -71,14 +74,41 @@ class StoragePlaces
         if ($r->places()->where('warehouse_positions.id', $p->id)->exists()) {
             return;
         }
-        $r->places()->attach($p->id, ['assigned_by_id' => $by->id]);
-        AuditLog::record('afrit6.place_set', $r->member, ['place' => $p->code, 'request' => $r->id, 'kind' => $r->kind], $by);
+        $from = ($from ?? today())->copy()->startOfDay();
+        StoragePlace::create(['request_id' => $r->id, 'position_id' => $p->id, 'assigned_by_id' => $by->id, 'from_on' => $from]);
+        AuditLog::record('afrit6.place_set', $r->member, ['place' => $p->code, 'request' => $r->id, 'kind' => $r->kind, 'from' => $from->format('d/m/Y')], $by);
     }
 
-    public static function remove(ServiceRequest $r, Position $p, User $by): void
+    /** Free a place: $last is the last day it was used (billed up to and including that day). */
+    public static function remove(ServiceRequest $r, Position $p, User $by, ?Carbon $last = null): void
     {
-        if ($r->places()->detach($p->id)) {
-            AuditLog::record('afrit6.place_freed', $r->member, ['place' => $p->code, 'request' => $r->id], $by);
+        $use = self::openUse($r, $p);
+        if (! $use) {
+            return;
         }
+        $last = ($last ?? today())->copy()->startOfDay();
+        if ($use->from_on && $last->lt($use->from_on)) {
+            $use->delete(); // freed before it was ever used: nothing to bill
+        } else {
+            $use->update(['until_on' => $last]);
+        }
+        AuditLog::record('afrit6.place_freed', $r->member, ['place' => $p->code, 'request' => $r->id, 'last_day' => $last->format('d/m/Y')], $by);
+    }
+
+    /** Correct the first day a place is used (it changes what is billed). */
+    public static function setFrom(ServiceRequest $r, Position $p, Carbon $from, User $by): void
+    {
+        $use = self::openUse($r, $p);
+        if (! $use) {
+            return;
+        }
+        $old = $use->from_on?->format('d/m/Y');
+        $use->update(['from_on' => $from->copy()->startOfDay()]);
+        AuditLog::record('afrit6.place_from', $r->member, ['place' => $p->code, 'request' => $r->id, 'from' => $old.' → '.$from->format('d/m/Y')], $by);
+    }
+
+    public static function openUse(ServiceRequest $r, Position $p): ?StoragePlace
+    {
+        return StoragePlace::where('request_id', $r->id)->where('position_id', $p->id)->whereNull('until_on')->first();
     }
 }

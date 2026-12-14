@@ -145,6 +145,14 @@ class DashboardController extends Controller
         if ($u->canUseModule('factory', 2)) {
             $t[] = ['n' => Booking::where('status', 'request')->count(), 'key' => 'venue_requests', 'url' => route('factory.index'), 'tone' => 'warn'];
         }
+        if ($u->canUseModule('preinvoice', 2) || $u->canUseModule('afrit6', 2)) {
+            // Afrit 6: the statement of a finished contract month waits in pre-invoicing; months ending today are billed tomorrow morning.
+            $a6 = PreInvoice::where('source_type', 'afrit6')->where('status', 'check')->get(['id']);
+            $t[] = ['n' => $a6->count(), 'key' => 'a6_invoice', 'url' => route('finance.index', $a6->count() === 1 ? ['pf' => $a6->first()->id] : []), 'tone' => 'warn'];
+            $ending = \App\Services\Afrit6\Statements::endingToday();
+            $t[] = ['n' => $ending->count(), 'key' => 'a6_month_end', 'url' => $ending->count() === 1 ? route('afrit6.staff.show', $ending->first()->id) : route('afrit6.staff.index'), 'tone' => 'info',
+                'note' => $ending->map->companyName()->implode(', ')];
+        }
         if ($u->canUseModule('afrit6', 2)) {
             $t[] = ['n' => ServiceRequest::where('status', 'pending')->count(), 'key' => 'afrit6_confirm', 'url' => route('afrit6.staff.tasks', ['status' => 'pending']), 'tone' => 'warn'];
         }

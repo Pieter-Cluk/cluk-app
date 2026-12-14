@@ -76,17 +76,28 @@ class StaffWorkspaceController extends Controller
     /** Put a member's storage on an exact shelf or pallet place (Warehouse › Places marked Afrit 6). */
     public function addPlace(Request $request, \App\Models\Afrit6\ServiceRequest $task): RedirectResponse
     {
-        $d = $request->validate(['position_id' => ['required', 'integer', 'exists:warehouse_positions,id']]);
-        \App\Services\Afrit6\StoragePlaces::add($task, \App\Models\Warehouse\Position::findOrFail($d['position_id']), $request->user());
+        $d = $request->validate(['position_id' => ['required', 'integer', 'exists:warehouse_positions,id'], 'from_on' => ['nullable', 'date']]);
+        $from = ! empty($d['from_on']) ? \Illuminate\Support\Carbon::parse($d['from_on']) : today();
+        \App\Services\Afrit6\StoragePlaces::add($task, \App\Models\Warehouse\Position::findOrFail($d['position_id']), $request->user(), $from->max($task->date));
 
         return redirect()->to(route('afrit6.staff.show', $task->member_id).'#storage')->with('status', __('workspace.places.saved'));
     }
 
     public function removePlace(Request $request, \App\Models\Afrit6\ServiceRequest $task, \App\Models\Warehouse\Position $position): RedirectResponse
     {
-        \App\Services\Afrit6\StoragePlaces::remove($task, $position, $request->user());
+        $d = $request->validate(['until_on' => ['nullable', 'date']]);
+        \App\Services\Afrit6\StoragePlaces::remove($task, $position, $request->user(), ! empty($d['until_on']) ? \Illuminate\Support\Carbon::parse($d['until_on']) : null);
 
         return redirect()->to(route('afrit6.staff.show', $task->member_id).'#storage')->with('status', __('workspace.places.freed'));
+    }
+
+    /** Correct the first day a place is used: the bill counts from that day. */
+    public function placeFrom(Request $request, \App\Models\Afrit6\ServiceRequest $task, \App\Models\Warehouse\Position $position): RedirectResponse
+    {
+        $d = $request->validate(['from_on' => ['required', 'date', 'after_or_equal:'.$task->date->toDateString()]]);
+        \App\Services\Afrit6\StoragePlaces::setFrom($task, $position, \Illuminate\Support\Carbon::parse($d['from_on']), $request->user());
+
+        return redirect()->to(route('afrit6.staff.show', $task->member_id).'#storage')->with('status', __('workspace.places.from_saved'));
     }
 
     public function endDesk(Request $request, Member $member, DeskRental $rental): RedirectResponse

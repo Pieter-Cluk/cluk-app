@@ -38,6 +38,21 @@ class Statements
         return $statement;
     }
 
+    /** Members whose contract month ends today and who have something on the bill: their statement is made tomorrow morning. */
+    public static function endingToday(): \Illuminate\Support\Collection
+    {
+        return Member::with('company')->where('status', Member::ACTIVE)->get()->filter(function (Member $m) {
+            try {
+                $b = new StatementBuilder($m);
+                [, $end] = $b->period(today());
+
+                return $end->isToday() && $b->build(today())['lines'];
+            } catch (Throwable) {
+                return false;
+            }
+        })->values();
+    }
+
     /** Every member whose contract month ended yesterday (or earlier, not billed yet in the last 7 days): the statement is made. */
     public static function monthly(?Carbon $today = null): int
     {

@@ -76,7 +76,15 @@ class ServiceRequest extends Model
     /** The exact shelf or pallet places of a storage request. */
     public function places(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
-        return $this->belongsToMany(\App\Models\Warehouse\Position::class, 'afrit6_storage_places', 'request_id', 'position_id')->withPivot('assigned_by_id')->withTimestamps()->orderBy('code');
+        // The places in use now; freed ones stay in placeUses() for the bill.
+        return $this->belongsToMany(\App\Models\Warehouse\Position::class, 'afrit6_storage_places', 'request_id', 'position_id')
+            ->withPivot('assigned_by_id', 'from_on', 'until_on')->wherePivotNull('until_on')->withTimestamps()->orderBy('code');
+    }
+
+    /** Every period a place was used for this storage, freed ones included (billed per day). */
+    public function placeUses(): HasMany
+    {
+        return $this->hasMany(StoragePlace::class, 'request_id')->orderBy('from_on');
     }
 
     /** Storage that runs today (confirmed or done, not ended): its places belong to the member. */
