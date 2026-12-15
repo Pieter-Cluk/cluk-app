@@ -208,6 +208,12 @@ return [
         'line_more' => 'Intereses de demora sobre la factura :number del :from al :to (:days días al :rate% anual sobre :open)',
         'desc_more' => 'Pago tardío de la factura :number · intereses :month',
         'next' => 'Intereses facturados hasta el :until. Próxima proforma de intereses el :next si sigue abierta; la última parte al pagar.',
+        'for' => 'Intereses de demora de la factura :number',
+        'main_paid' => 'La factura principal se pagó el :date: ya no se añaden intereses.',
+        'main_open' => 'La factura principal sigue abierta (:open): los intereses siguen cada mes.',
+        'overdue_hint' => 'Esta factura de intereses también está vencida. No hay intereses sobre intereses: envía un recordatorio y, si sigue sin pagarse, un requerimiento formal o un cobro, junto con los demás importes pendientes.',
+        'list' => 'Facturas de intereses',
+        'overdue' => 'vencida',
     ],
     'direct' => [
         'transport_hint' => 'p. ej. entrega en Gante, 1 furgoneta',

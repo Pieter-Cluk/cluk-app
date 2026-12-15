@@ -192,6 +192,8 @@ return [
         'pf_back_s' => 'finance asks for a change',
         'late_pay' => 'Late payments to decide',
         'late_pay_s' => 'overdue invoices: invoice the interest or not',
+        'interest_open' => 'Interest invoices not paid',
+        'interest_open_s' => 'after the due date: remind the customer',
         'due_back' => 'Dry-hire due back',
         'due_back_s' => 'today or late',
         'chats' => 'Chats waiting',

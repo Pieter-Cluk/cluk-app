@@ -177,6 +177,8 @@ class DashboardController extends Controller
             // Late payments: one reminder per overdue invoice until the accountant decided what to do with the interest.
             $t[] = ['n' => PreInvoice::where('status', 'sent')->whereNotIn('source_type', ['interest', 'interest_more'])->whereDate('due_date', '<', today())->whereDoesntHave('reminder', fn ($q) => $q->whereNotNull('decision'))->count(),
                 'key' => 'late_pay', 'url' => route('finance.index', ['f' => 'late']), 'tone' => 'warn'];
+            // Interest invoices not paid in time: no interest on interest, but a reminder (and if needed a formal notice).
+            $t[] = ['n' => PreInvoices::openInterest()->count(), 'key' => 'interest_open', 'url' => route('finance.index', ['f' => 'late']), 'tone' => 'warn'];
         }
         if ($u->canUseModule('preinvoice', 2) || $u->canUseModule('dryhire', 2)) {
             $ready = PreInvoices::readyRental();

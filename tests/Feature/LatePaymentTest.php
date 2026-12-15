@@ -45,6 +45,7 @@ class LatePaymentTest extends TestCase
         $this->assertSame('LP-INV-1140', $lp->source_code);
         $this->assertStringContainsString('Verwijlinterest op factuur INV-1140 (73 dagen', $lp->lines[0]['d']);
         $this->assertSame($lp->id, $pf->fresh()->reminder->pre_invoice_made_id);
+        $this->assertSame('monthly', $pf->fresh()->reminder->decision); // once started, it keeps going until paid
         $this->assertSame('E', UblInvoice::category($lp)[0]);
         $this->assertContains('vat_fits', array_column($lp->checks, 'key'));
         $this->actingAs($boss, 'web')->get('/dashboard')->assertOk()->assertDontSee('Late payments to decide');
@@ -127,5 +128,13 @@ class LatePaymentTest extends TestCase
         $this->travel(40)->days();
         $this->assertSame(0, PreInvoices::monthlyInterest());
         $this->assertSame(3, PreInvoice::where('source_type', 'interest_more')->count());
+
+        // The main invoice is paid, the first interest invoice is not: no interest on it, but it is followed up.
+        $first->update(['status' => 'sent', 'invoice_number' => 'INV-9200', 'due_date' => today()->subDays(5)]);
+        $this->actingAs($boss, 'web')->get('/dashboard')->assertOk()->assertSee('Interest invoices not paid')->assertDontSee('Late payments to decide');
+        $this->actingAs($boss, 'web')->get(route('finance.index', ['pf' => $first->id]))->assertOk()
+            ->assertSee('Late-payment interest for invoice INV-9104')->assertSee('no more interest is added')->assertSee('No interest on interest')->assertDontSee('Save the decision');
+        $this->actingAs($boss, 'web')->get(route('finance.index', ['pf' => $pf->id]))->assertOk()->assertSee('Interest invoices')->assertSee('INV-9200');
+        $this->actingAs($boss, 'web')->post('/pre-invoicing/'.$first->id.'/late', ['decision' => 'monthly'])->assertStatus(409);
     }
 }

@@ -208,6 +208,12 @@ return [
         'line_more' => 'Late payment interest on invoice :number from :from to :to (:days days at :rate% per year on :open)',
         'desc_more' => 'Late payment of invoice :number · interest :month',
         'next' => 'Interest invoiced up to :until. Next interest proforma on :next if it is still open; the last part when it is paid.',
+        'for' => 'Late-payment interest for invoice :number',
+        'main_paid' => 'The main invoice was paid on :date: no more interest is added.',
+        'main_open' => 'The main invoice is still open (:open): the interest keeps running every month.',
+        'overdue_hint' => 'This interest invoice is overdue itself. No interest on interest: send a reminder, and if it stays unpaid a formal notice or collection, together with any other open amounts.',
+        'list' => 'Interest invoices',
+        'overdue' => 'overdue',
     ],
     'direct' => [
         'transport_hint' => 'e.g. delivery Ghent, 1 van',

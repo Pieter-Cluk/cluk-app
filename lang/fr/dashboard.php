@@ -192,6 +192,8 @@ return [
         'pf_back_s' => 'la finance demande une modification',
         'late_pay' => 'Retards de paiement à décider',
         'late_pay_s' => 'factures échues : facturer les intérêts ou non',
+        'interest_open' => 'Factures d’intérêts impayées',
+        'interest_open_s' => 'après l’échéance : relancer le client',
         'due_back' => 'Dry-hire à revenir',
         'due_back_s' => 'aujourd’hui ou en retard',
         'chats' => 'Chats en attente',

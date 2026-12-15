@@ -192,6 +192,8 @@ return [
         'pf_back_s' => 'finance vraagt een aanpassing',
         'late_pay' => 'Laattijdige betalingen te beslissen',
         'late_pay_s' => 'vervallen facturen: interest aanrekenen of niet',
+        'interest_open' => 'Intrestfacturen niet betaald',
+        'interest_open_s' => 'na de vervaldag: de klant herinneren',
         'due_back' => 'Dry-hire terug te komen',
         'due_back_s' => 'vandaag of te laat',
         'chats' => 'Chats die wachten',

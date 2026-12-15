@@ -14,7 +14,7 @@ class Reminder extends Model
     protected $table = 'pre_invoice_reminders';
 
     /** monthly: invoice the interest now and again every month while the invoice stays open (last time when it is paid). */
-    public const DECISIONS = ['monthly', 'now', 'on_payment', 'skip'];
+    public const DECISIONS = ['monthly', 'on_payment', 'skip'];
 
     protected function casts(): array
     {

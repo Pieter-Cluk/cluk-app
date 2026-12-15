@@ -354,6 +354,35 @@ class PreInvoices
         });
     }
 
+    /** Interest and late-payment proformas that are overdue themselves: no interest on them, but they have to be followed up. */
+    public static function openInterest(): \Illuminate\Database\Eloquent\Builder
+    {
+        return PreInvoice::whereIn('source_type', ['interest', 'interest_more'])->where('status', 'sent')->whereDate('due_date', '<', today());
+    }
+
+    /** The main invoice an interest proforma belongs to. */
+    public static function mainOf(PreInvoice $pf): ?PreInvoice
+    {
+        return match ($pf->source_type) {
+            'interest' => Reminder::find($pf->source_id)?->preInvoice,
+            'interest_more' => \App\Models\Finance\InterestCharge::find($pf->source_id)?->reminder?->preInvoice,
+            default => null,
+        };
+    }
+
+    /** All interest proformas made for a main invoice. */
+    public static function interestOf(PreInvoice $pf): \Illuminate\Support\Collection
+    {
+        $r = $pf->reminder;
+        if (! $r) {
+            return collect();
+        }
+
+        return PreInvoice::where(fn ($q) => $q->where(fn ($q) => $q->where('source_type', 'interest')->where('source_id', $r->id))
+            ->orWhere(fn ($q) => $q->where('source_type', 'interest_more')->whereIn('source_id', $r->charges()->pluck('id'))))
+            ->where('status', '!=', 'cancelled')->orderBy('id')->get();
+    }
+
     /** Every month a new interest proforma for invoices that stay open (decision "monthly"). Runs once a day. */
     public static function monthlyInterest(): int
     {
@@ -390,6 +419,8 @@ class PreInvoices
 
     public static function decide(PreInvoice $pf, string $decision, ?string $reason, User $by): Reminder
     {
+        // Once interest is invoiced, it keeps going every month until the invoice is paid.
+        $decision = $decision === 'now' ? 'monthly' : $decision;
         $fee = self::lateFee($pf, $pf->paid_at);
         $r = Reminder::updateOrCreate(['pre_invoice_id' => $pf->id], ['decision' => $decision, 'reason' => $reason, 'interest_cents' => $fee['interest'], 'fixed_cents' => $fee['fixed'],
             'days' => $fee['days'], 'decided_by_id' => $by->id, 'decided_at' => now()]);

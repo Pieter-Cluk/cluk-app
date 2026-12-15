@@ -192,6 +192,8 @@ return [
         'pf_back_s' => 'finanzas pide un cambio',
         'late_pay' => 'Pagos atrasados por decidir',
         'late_pay_s' => 'facturas vencidas: cobrar los intereses o no',
+        'interest_open' => 'Facturas de intereses sin pagar',
+        'interest_open_s' => 'tras el vencimiento: recordar al cliente',
         'due_back' => 'Dry-hire por volver',
         'due_back_s' => 'hoy o con retraso',
         'chats' => 'Chats en espera',

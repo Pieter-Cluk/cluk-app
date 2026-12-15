@@ -186,7 +186,7 @@ class PreInvoiceController extends Controller
     public function late(Request $request, PreInvoice $pf): RedirectResponse
     {
         abort_unless(($pf->isOverdue() || $pf->status === 'paid') && $pf->chargesInterest(), 409);
-        $d = $request->validate(['decision' => ['required', Rule::in(\App\Models\Finance\Reminder::DECISIONS)], 'reason' => ['nullable', 'required_if:decision,skip', 'string', 'max:500']]);
+        $d = $request->validate(['decision' => ['required', Rule::in([...\App\Models\Finance\Reminder::DECISIONS, 'now'])], 'reason' => ['nullable', 'required_if:decision,skip', 'string', 'max:500']]);
         PreInvoices::decide($pf, $d['decision'], $d['reason'] ?? null, $request->user());
 
         return back()->with('status', __('finance.late_saved'));

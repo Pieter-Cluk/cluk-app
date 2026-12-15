@@ -15,7 +15,7 @@ class TaskPriorities
     /** Default order and level: customers first, then what has to be invoiced, then the work, then for information. */
     public const DEFAULTS = [
         'chats' => 'high', 'clukie_live' => 'high', 'incoming' => 'high', 'quote_changes' => 'high', 'venue_requests' => 'high', 'afrit6_confirm' => 'high',
-        'to_invoice' => 'high', 'pf_check' => 'high', 'pf_back' => 'high', 'a6_invoice' => 'high', 'late_pay' => 'high',
+        'to_invoice' => 'high', 'pf_check' => 'high', 'pf_back' => 'high', 'a6_invoice' => 'high', 'late_pay' => 'high', 'interest_open' => 'high',
         'sales_tasks' => 'mid', 'sales_accepted' => 'mid', 'sales_goods' => 'mid', 'sales_prepare' => 'mid', 'sales_deliver' => 'mid',
         'purchase_replies' => 'mid', 'purchase_late' => 'mid', 'purchase_transport' => 'mid', 'orders' => 'mid', 'unknown_goods' => 'mid',
         'charges' => 'mid', 'venue_tasks' => 'mid', 'door_codes' => 'mid', 'afrit6_tasks' => 'mid', 'web_accounts' => 'mid', 'due_back' => 'mid',

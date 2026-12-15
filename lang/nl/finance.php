@@ -208,6 +208,12 @@ return [
         'line_more' => 'Verwijlintrest op factuur :number van :from tot :to (:days dagen aan :rate% per jaar op :open)',
         'desc_more' => 'Laattijdige betaling van factuur :number · intrest :month',
         'next' => 'Intrest gefactureerd tot :until. Volgende intrestproforma op :next als ze nog openstaat; het laatste stuk bij betaling.',
+        'for' => 'Verwijlintrest voor factuur :number',
+        'main_paid' => 'De hoofdfactuur is betaald op :date: er komt geen intrest meer bij.',
+        'main_open' => 'De hoofdfactuur staat nog open (:open): de intrest loopt elke maand door.',
+        'overdue_hint' => 'Deze intrestfactuur is zelf vervallen. Geen intrest op intrest: stuur een herinnering, en blijft ze onbetaald een ingebrekestelling of inning, samen met andere openstaande bedragen.',
+        'list' => 'Intrestfacturen',
+        'overdue' => 'vervallen',
     ],
     'direct' => [
         'transport_hint' => 'bv. levering Gent, 1 bestelwagen',

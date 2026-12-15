@@ -208,6 +208,12 @@ return [
         'line_more' => 'Intérêts de retard sur la facture :number du :from au :to (:days jours à :rate% par an sur :open)',
         'desc_more' => 'Paiement tardif de la facture :number · intérêts :month',
         'next' => 'Intérêts facturés jusqu’au :until. Prochaine proforma d’intérêts le :next si elle est encore ouverte ; la dernière partie au paiement.',
+        'for' => 'Intérêts de retard pour la facture :number',
+        'main_paid' => 'La facture principale a été payée le :date : plus aucun intérêt n’est ajouté.',
+        'main_open' => 'La facture principale est encore ouverte (:open) : les intérêts continuent chaque mois.',
+        'overdue_hint' => 'Cette facture d’intérêts est elle-même échue. Pas d’intérêts sur les intérêts : envoyez un rappel, et si elle reste impayée une mise en demeure ou un recouvrement, avec les autres montants ouverts.',
+        'list' => 'Factures d’intérêts',
+        'overdue' => 'échue',
     ],
     'direct' => [
         'transport_hint' => 'ex. livraison Gand, 1 camionnette',
