@@ -159,6 +159,8 @@ return [
             'crm_company_restored' => 'Recuperó una empresa',
             'import_done' => 'Importó una hoja de cálculo',
             'labour_rates_changed' => 'Tarifas de mano de obra cambiadas',
+            'settings_priorities_changed' => 'Cambió las prioridades de tareas',
+            'settings_priorities_reset' => 'Restableció las prioridades de tareas',
             'entrance_added' => 'Añadido a la pantalla de entrada',
             'entrance_removed' => 'Quitado de la pantalla de entrada',
             'afrit6_place_set' => 'Ubicación Afrit 6 asignada',

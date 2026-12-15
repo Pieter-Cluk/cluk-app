@@ -159,4 +159,20 @@ return [
             'day' => 'día',
         ],
     ],
+    'priorities' => [
+        'intro' => 'El orden y el color de las tareas en el panel. El número 1 va primero. Alta es rojo, media es amarillo, información es azul. Mismo número: decide el orden por defecto.',
+        'number' => 'N.º',
+        'level' => 'Prioridad',
+        'task' => 'Tarea',
+        'save' => 'Guardar prioridades',
+        'reset' => 'Volver a los valores por defecto',
+        'reset_confirm' => '¿Devolver cada tarea a su número y prioridad por defecto?',
+        'saved' => 'Prioridades guardadas: el panel las sigue ahora.',
+        'reset_done' => 'Prioridades restablecidas.',
+        'levels' => [
+            'high' => 'Alta',
+            'mid' => 'Media',
+            'info' => 'Información',
+        ],
+    ],
 ];

@@ -535,6 +535,10 @@ Route::middleware('auth:web')->group(function () {
             Route::post('/import/run', [ImportController::class, 'run'])->name('import.run');
             Route::post('/import/vies', [ImportController::class, 'vies'])->name('import.vies');
         });
+        Route::middleware('nav:priorities')->group(function () {
+            Route::get('/task-priorities', [\App\Http\Controllers\Settings\TaskPriorityController::class, 'index'])->name('priorities.index');
+            Route::put('/task-priorities', [\App\Http\Controllers\Settings\TaskPriorityController::class, 'save'])->name('priorities.save');
+        });
         Route::middleware('nav:labour')->group(function () {
             Route::get('/labour-rates', [\App\Http\Controllers\Settings\LabourController::class, 'index'])->name('labour.index');
             Route::put('/labour-rates', [\App\Http\Controllers\Settings\LabourController::class, 'save'])->name('labour.save');
@@ -913,7 +917,7 @@ Route::middleware('auth:web')->group(function () {
     // "coming soon". Access is checked against the same rules as the menu.
     $items = array_merge(config('navigation.top'), config('navigation.account'), ...array_values(config('navigation.groups')));
     foreach ($items as $item) {
-        if (in_array($item['key'], ['dashboard', 'salespick', 'management', 'reports', 'messages', 'wallscreens', 'labour', 'warehouse', 'locations', 'documents', 'productsales', 'purchasing', 'preinvoice', 'companies', 'sales', 'orders', 'subhire', 'factory', 'afrit6', 'dryhire', 'users', 'company', 'vat', 'import', 'preferences', 'profile', 'notifications', 'help', 'productlists', 'social', 'salestasks', 'meetings', 'todos', 'website', 'techcheck', 'checkbuilder', 'storage'], true)) {
+        if (in_array($item['key'], ['dashboard', 'priorities', 'salespick', 'management', 'reports', 'messages', 'wallscreens', 'labour', 'warehouse', 'locations', 'documents', 'productsales', 'purchasing', 'preinvoice', 'companies', 'sales', 'orders', 'subhire', 'factory', 'afrit6', 'dryhire', 'users', 'company', 'vat', 'import', 'preferences', 'profile', 'notifications', 'help', 'productlists', 'social', 'salestasks', 'meetings', 'todos', 'website', 'techcheck', 'checkbuilder', 'storage'], true)) {
             continue; // real screens, registered above
         }
         Route::view($item['path'], 'coming-soon', ['navKey' => $item['key']])

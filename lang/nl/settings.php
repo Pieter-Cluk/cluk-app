@@ -159,4 +159,20 @@ return [
             'day' => 'dag',
         ],
     ],
+    'priorities' => [
+        'intro' => 'De volgorde en kleur van de taken op het dashboard. Nummer 1 komt eerst. Hoog is rood, middel is geel, informatie is blauw. Zelfde nummer: de standaardvolgorde beslist.',
+        'number' => 'Nr.',
+        'level' => 'Prioriteit',
+        'task' => 'Taak',
+        'save' => 'Prioriteiten bewaren',
+        'reset' => 'Terug naar standaard',
+        'reset_confirm' => 'Elke taak terugzetten naar haar standaardnummer en -prioriteit?',
+        'saved' => 'Prioriteiten bewaard: het dashboard volgt ze nu.',
+        'reset_done' => 'Prioriteiten terug naar standaard.',
+        'levels' => [
+            'high' => 'Hoog',
+            'mid' => 'Middel',
+            'info' => 'Informatie',
+        ],
+    ],
 ];

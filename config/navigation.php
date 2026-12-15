@@ -54,6 +54,7 @@ return [
             ['key' => 'documents', 'path' => '/settings/documents', 'icon' => 'doc', 'module' => ['settings', 2]],
             ['key' => 'vat', 'path' => '/settings/vat-rates', 'icon' => 'percent', 'module' => ['settings', 2]],
             ['key' => 'labour', 'path' => '/settings/labour-rates', 'icon' => 'user', 'module' => ['settings', 2]],
+            ['key' => 'priorities', 'path' => '/settings/task-priorities', 'icon' => 'sliders', 'module' => ['settings', 2]],
             ['key' => 'locations', 'path' => '/settings/warehouse-locations', 'icon' => 'pin', 'right' => 'warehouse.setup_locations'],
             ['key' => 'productlists', 'path' => '/settings/product-categories', 'icon' => 'tag', 'right' => 'products.classify'],
             ['key' => 'checkbuilder', 'path' => '/warehouse/check-builder', 'icon' => 'notes', 'right' => 'warehouse.build_checks'],

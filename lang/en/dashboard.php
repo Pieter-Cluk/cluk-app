@@ -56,10 +56,9 @@ return [
         ],
     ],
     'prio' => [
-        'hot' => 'Customer · act now',
-        'invoice' => 'Invoice · do it now',
-        'high' => 'Priority',
-        'normal' => 'To do',
+        'high' => 'High',
+        'mid' => 'Mid',
+        'info' => 'Information',
     ],
     'hot' => [
         'title' => 'Customer waiting',

@@ -159,4 +159,20 @@ return [
             'day' => 'day',
         ],
     ],
+    'priorities' => [
+        'intro' => 'The order and colour of the tasks on the dashboard. Number 1 comes first. High is red, mid is yellow, information is blue. Same number: the default order decides.',
+        'number' => 'No.',
+        'level' => 'Priority',
+        'task' => 'Task',
+        'save' => 'Save priorities',
+        'reset' => 'Back to the defaults',
+        'reset_confirm' => 'Put every task back to its default number and priority?',
+        'saved' => 'Priorities saved: the dashboard follows them now.',
+        'reset_done' => 'Priorities back to the defaults.',
+        'levels' => [
+            'high' => 'High',
+            'mid' => 'Mid',
+            'info' => 'Information',
+        ],
+    ],
 ];

@@ -1383,3 +1383,20 @@ details.card[open]>summary{margin-bottom:12px}
 .legend-row i.wp-use-afrit6{border-style:dashed;background:var(--surface)}
 .wp-dot{display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid;margin-right:6px;vertical-align:middle}
 .db-prio-invoice{color:var(--danger-text)}
+
+/* Dashboard task levels, from Settings › Task priorities: high red, mid yellow, information blue */
+.db-lv-high,.db-lv-mid,.db-lv-info{border:2px solid;border-radius:10px;padding:10px 12px;margin:6px 0}
+.db-lv-high{background:var(--danger-bg);border-color:var(--danger-text)}
+.db-lv-high>b{background:var(--danger-text);color:var(--surface)}
+.db-lv-high span>small,.db-lv-high .db-go{color:var(--danger-text)}
+.db-lv-mid{background:var(--warning-bg);border-color:color-mix(in srgb,var(--warning-text) 70%,transparent)}
+.db-lv-mid>b{background:var(--warning-text);color:var(--surface)}
+.db-lv-mid span>small,.db-lv-mid .db-go{color:var(--warning-text)}
+.db-lv-info{background:var(--info-bg);border-color:color-mix(in srgb,var(--info-text) 55%,transparent)}
+.db-lv-info>b{background:var(--info-text);color:var(--surface)}
+.db-lv-info span>small,.db-lv-info .db-go{color:var(--info-text)}
+.db-prio-mid{color:var(--warning-text)}.db-prio-info{color:var(--info-text)}
+.pr-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.pr-dot-high{background:var(--danger-text)}.pr-dot-mid{background:var(--warning-text)}.pr-dot-info{background:var(--info-text)}
+.pr-table input[type=number]{width:72px}
+.pr-table select{min-width:150px}

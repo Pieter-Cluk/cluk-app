@@ -159,6 +159,8 @@ return [
             'crm_company_restored' => 'Bedrijf teruggehaald',
             'import_done' => 'Rekenblad geïmporteerd',
             'labour_rates_changed' => 'Arbeidstarieven gewijzigd',
+            'settings_priorities_changed' => 'Wijzigde de taakprioriteiten',
+            'settings_priorities_reset' => 'Zette de taakprioriteiten terug naar standaard',
             'entrance_added' => 'Toegevoegd aan het ingangsscherm',
             'entrance_removed' => 'Verwijderd van het ingangsscherm',
             'afrit6_place_set' => 'Afrit 6-opslagplaats ingesteld',

@@ -183,23 +183,17 @@ class DashboardController extends Controller
             $t[] = ['n' => ($who === 'me' && ! $u->canUseModule('preinvoice', 2) ? $ready->where('handed_by_id', $u->id) : $ready)->count(), 'key' => 'to_invoice', 'url' => route('finance.index').'#ready', 'tone' => 'info'];
         }
 
-        // Priority: a customer in touch is hot and comes first, then what is late or blocks work, then the rest.
+        // Priority and colour per kind of task, from Settings › Task priorities (number 1 first; high red, mid yellow, info blue).
         $t = array_map(function ($x) {
-            $x['prio'] = in_array($x['key'], self::CUSTOMER_TASKS, true) ? 'hot' : (in_array($x['key'], self::INVOICE_TASKS, true) ? 'invoice' : ($x['tone'] === 'info' ? 'normal' : 'high'));
+            $p = \App\Support\TaskPriorities::of($x['key']);
 
-            return $x;
+            return $x + ['prio' => $p['level'], 'rank' => $p['rank']];
         }, array_values(array_filter($t, fn ($x) => $x['n'] > 0 || ! empty($x['note']))));
-        $rank = ['hot' => 0, 'invoice' => 1, 'high' => 2, 'normal' => 3];
-        usort($t, fn ($a, $b) => $rank[$a['prio']] <=> $rank[$b['prio']]);
+        usort($t, fn ($a, $b) => $a['rank'] <=> $b['rank']);
 
         return $t;
     }
 
-    /** Tasks where a customer is waiting for us: always on top, in red. */
-    public const CUSTOMER_TASKS = ['chats', 'clukie_live', 'incoming', 'quote_changes', 'venue_requests', 'afrit6_confirm'];
-
-    /** Money waiting to be invoiced: red too, right after the customers. */
-    public const INVOICE_TASKS = ['to_invoice', 'pf_check', 'pf_back', 'a6_invoice', 'late_pay'];
 
     /** Today in motion: what goes out, comes back, and today's bookings. */
     private function motion(User $u, string $type, string $tab): array

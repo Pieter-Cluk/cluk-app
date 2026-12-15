@@ -48,9 +48,9 @@ class TeamChatTest extends TestCase
         $chat = $this->chat(); // talking to Clukie right now
         // Live with Clukie: red strip on any page, and the hot group comes first on the dashboard.
         $this->actingAs($sales, 'web')->get(route('quotes.index'))->assertOk()->assertSee('hot-bar', false)->assertSee('1 visitor is chatting with Clukie now');
-        $page = $this->actingAs($sales, 'web')->get('/dashboard')->assertOk()->assertSee('Customer · act now')->assertSee('Chatting with Clukie now')->assertSee('quick-btn', false)->assertSee('New company');
+        $page = $this->actingAs($sales, 'web')->get('/dashboard')->assertOk()->assertSee('db-prio-high', false)->assertSee('Chatting with Clukie now')->assertSee('quick-btn', false)->assertSee('New company');
         $html = $page->getContent();
-        $this->assertLessThan(strpos($html, 'db-prio-normal') ?: PHP_INT_MAX, strpos($html, 'db-prio-hot'));
+        $this->assertLessThan(strpos($html, 'db-prio-info') ?: PHP_INT_MAX, strpos($html, 'db-prio-high'));
         // Handed over: waiting for a person, and the poll answers with the strip.
         Clukie::toTeam($chat, 'Wants a price');
         $this->actingAs($sales, 'web')->getJson(route('hot'))->assertOk()->assertJsonPath('waiting', 1)->assertJsonPath('urls.waiting', route('chats.show', $chat));
@@ -185,5 +185,32 @@ class TeamChatTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_task_priorities_are_set_in_the_settings_and_order_the_dashboard(): void
+    {
+        $sales = $this->user('sales');
+        $admin = $this->user('admin');
+        $this->chat(); // Clukie live: high and first by default
+        \App\Models\Sales\IncomingMessage::query()->update(['status' => 'dismissed']);
+        $this->actingAs($sales, 'web')->get('/settings/task-priorities')->assertForbidden();
+        $this->actingAs($admin, 'web')->get('/settings/task-priorities')->assertOk()->assertSee('Task priorities')->assertSee('Chatting with Clukie now');
+
+        $list = \App\Support\TaskPriorities::all();
+        $rank = array_map(fn ($p) => $p['rank'], $list);
+        $level = array_map(fn ($p) => $p['level'], $list);
+        $rank['clukie_live'] = 40;
+        $level['clukie_live'] = 'info';
+        $this->actingAs($admin, 'web')->put('/settings/task-priorities', ['rank' => $rank, 'level' => ['clukie_live' => 'nope'] + $level])->assertSessionHasErrors('level.clukie_live');
+        $this->actingAs($admin, 'web')->put('/settings/task-priorities', ['rank' => $rank, 'level' => $level])->assertSessionHasNoErrors();
+        \App\Support\TaskPriorities::forget();
+        $this->assertSame(['rank' => 40, 'level' => 'info'], \App\Support\TaskPriorities::of('clukie_live'));
+        $this->assertSame('clukie_live', array_key_last(\App\Support\TaskPriorities::all()));
+        $this->actingAs($sales, 'web')->get('/dashboard')->assertOk()->assertSee('db-lv-info', false)->assertDontSee('db-lv-high', false);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'settings.priorities_changed']);
+
+        $this->actingAs($admin, 'web')->put('/settings/task-priorities', ['reset' => 1])->assertSessionHasNoErrors();
+        \App\Support\TaskPriorities::forget();
+        $this->assertSame('high', \App\Support\TaskPriorities::of('clukie_live')['level']);
     }
 }

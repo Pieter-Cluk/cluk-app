@@ -33,6 +33,7 @@ return [
         'documents' => 'Documentos',
         'vat' => 'Tipos de IVA',
         'labour' => 'Tarifas de mano de obra',
+        'priorities' => 'Prioridades de tareas',
         'productlists' => 'Categorías de productos',
         'locations' => 'Ubicaciones de almacén',
         'import' => 'Importar y exportar',

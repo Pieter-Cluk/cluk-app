@@ -159,6 +159,8 @@ return [
             'crm_company_restored' => 'Brought a company back',
             'import_done' => 'Imported a spreadsheet',
             'labour_rates_changed' => 'Changed labour rates',
+            'settings_priorities_changed' => 'Changed the task priorities',
+            'settings_priorities_reset' => 'Put the task priorities back to the defaults',
             'entrance_added' => 'Added to the entrance screen',
             'entrance_removed' => 'Removed from the entrance screen',
             'afrit6_place_set' => 'Set an Afrit 6 storage place',

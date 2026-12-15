@@ -33,6 +33,7 @@ return [
         'documents' => 'Documents',
         'vat' => 'VAT rates',
         'labour' => 'Labour rates',
+        'priorities' => 'Task priorities',
         'productlists' => 'Product categories',
         'locations' => 'Warehouse locations',
         'import' => 'Import & export',
