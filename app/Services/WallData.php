@@ -216,6 +216,7 @@ class WallData
 
             return $o ? ($o['booking']->status === 'option' ? 50 : ($o['part'] === 'event' ? 100 : 70)) : 0;
         }, range(0, $days - 1))];
+        $rows[] = ['label' => __('wall.warehouse'), 'sub' => __('wall.places_used'), 'cells' => \App\Services\Warehouse\Capacity::percentages($start, $days)];
         $desks = max(1, Space::desks()->count());
         $deskIds = Space::desks()->pluck('id');
         $rows[] = ['label' => 'Afrit 6', 'sub' => __('wall.desks_taken'), 'cells' => array_map(function ($i) use ($start, $desks, $deskIds) {

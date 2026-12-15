@@ -60,6 +60,8 @@ return [
     'pieces_out' => 'stuks buiten',
     'venue_booked' => 'zaal geboekt',
     'desks_taken' => 'bureaus bezet',
+    'warehouse' => 'Magazijn',
+    'places_used' => 'opslagplaatsen in gebruik',
     'jobs' => 'Jobs · materiaal en zaal',
     'no_jobs' => 'Geen jobs in deze weken.',
     'dryhire' => 'verhuur',

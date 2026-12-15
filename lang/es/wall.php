@@ -60,6 +60,8 @@ return [
     'pieces_out' => 'piezas fuera',
     'venue_booked' => 'espacio reservado',
     'desks_taken' => 'puestos ocupados',
+    'warehouse' => 'Almacén',
+    'places_used' => 'ubicaciones en uso',
     'jobs' => 'Trabajos · material y espacio',
     'no_jobs' => 'No hay trabajos estas semanas.',
     'dryhire' => 'alquiler',

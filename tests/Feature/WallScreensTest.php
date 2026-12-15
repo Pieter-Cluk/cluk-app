@@ -73,6 +73,27 @@ class WallScreensTest extends TestCase
         $this->get('/wall/planning?lang=en&off=2&key='.$key)->assertOk();
     }
 
+    public function test_planning_shows_the_warehouse_capacity_line_with_saved_days(): void
+    {
+        $total = \App\Models\Warehouse\Position::where('active', true)->count();
+        $this->assertGreaterThan(0, $total);
+        // Yesterday was saved: half full. Today: one place with sales stock, an Afrit 6 place from the day after tomorrow.
+        \Illuminate\Support\Facades\DB::table('warehouse_capacity_days')->insert(['date' => today()->subDay()->toDateString(), 'used' => intdiv($total, 2), 'total' => $total, 'created_at' => now(), 'updated_at' => now()]);
+        \App\Models\ProductSales\SalesItem::create(['number' => 'S-300001', 'brand' => 'Shure', 'type' => 'SM58', 'unit' => 'piece', 'list_price_cents' => 100, 'active' => true, 'stock_qty' => 3, 'location' => 'GA1A1']);
+        $m = \App\Models\Member::factory()->active()->create();
+        $r = \App\Models\Afrit6\ServiceRequest::create(['member_id' => $m->id, 'kind' => 'pallet', 'status' => 'done', 'date' => today()->addDays(2), 'qty' => 1]);
+        \App\Models\Afrit6\StoragePlace::create(['request_id' => $r->id, 'position_id' => \App\Models\Warehouse\Position::byCode('GA1B1')->id, 'from_on' => today()->addDays(2)]);
+
+        $c = \App\Services\Warehouse\Capacity::percentages(today()->subDay(), 4);
+        $pct = fn ($n) => (int) round($n / $total * 100);
+        $this->assertSame([$pct(intdiv($total, 2)), $pct(1), $pct(1), $pct(2)], $c);
+
+        \App\Services\Warehouse\Capacity::record();
+        $this->assertDatabaseHas('warehouse_capacity_days', ['date' => today()->toDateString(), 'used' => 1, 'total' => $total]);
+        $key = WallScreen::where('view', 'planning')->value('token');
+        $this->get('/wall/planning?lang=en&key='.$key)->assertOk()->assertSee('Warehouse')->assertSee('storage places in use');
+    }
+
     public function test_new_link_stops_the_old_one_and_needs_warehouse_level_2(): void
     {
         $screen = WallScreen::where('view', 'today')->firstOrFail();

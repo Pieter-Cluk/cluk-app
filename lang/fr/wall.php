@@ -60,6 +60,8 @@ return [
     'pieces_out' => 'pièces sorties',
     'venue_booked' => 'salle réservée',
     'desks_taken' => 'bureaux occupés',
+    'warehouse' => 'Entrepôt',
+    'places_used' => 'emplacements utilisés',
     'jobs' => 'Jobs · matériel et salle',
     'no_jobs' => 'Aucun job ces semaines-ci.',
     'dryhire' => 'location',

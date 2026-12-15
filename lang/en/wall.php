@@ -60,6 +60,8 @@ return [
     'pieces_out' => 'pieces out',
     'venue_booked' => 'venue booked',
     'desks_taken' => 'desks taken',
+    'warehouse' => 'Warehouse',
+    'places_used' => 'storage places in use',
     'jobs' => 'Jobs · equipment and venue',
     'no_jobs' => 'No jobs in these weeks.',
     'dryhire' => 'dry-hire',

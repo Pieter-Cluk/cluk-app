@@ -53,6 +53,10 @@ class RunBackgroundChecks
                 ViesRecheck::run(app(Vies::class), 3, 1); // one try each: never keep a page waiting long
             }
             // Website statistics older than 13 months are deleted (GDPR), once a day; staff Clukie chats after 3 months.
+            // Warehouse capacity of the day, for the evolution on the wall screen (again later in the day: updated).
+            if (Cache::add('jobs:capacity:'.$now->format('Y-m-d-H'), 1, 3700)) {
+                \App\Services\Warehouse\Capacity::record();
+            }
             if (Cache::add('jobs:webprune:'.$now->toDateString(), 1, 90000)) {
                 WebActivity::prune();
                 \App\Http\Controllers\AssistantController::prune();
