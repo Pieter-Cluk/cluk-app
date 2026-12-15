@@ -1382,3 +1382,4 @@ details.card[open]>summary{margin-bottom:12px}
 .legend-row i[class^="wp-f-"],.legend-row i.wp-use-afrit6{display:inline-block;width:18px;height:12px;border-width:1px;border-style:solid;border-radius:3px;margin-right:6px;vertical-align:middle}
 .legend-row i.wp-use-afrit6{border-style:dashed;background:var(--surface)}
 .wp-dot{display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid;margin-right:6px;vertical-align:middle}
+.db-prio-invoice{color:var(--danger-text)}

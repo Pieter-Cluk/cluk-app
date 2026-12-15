@@ -57,6 +57,7 @@ return [
     ],
     'prio' => [
         'hot' => 'Cliente · actuar ya',
+        'invoice' => 'Facturar · ahora',
         'high' => 'Prioridad',
         'normal' => 'Por hacer',
     ],

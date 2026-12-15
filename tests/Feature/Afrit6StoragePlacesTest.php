@@ -101,7 +101,8 @@ class Afrit6StoragePlacesTest extends TestCase
         // Next morning: the statement is in pre-invoicing and on the dashboard.
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-01 07:00'));
         $this->assertSame(1, \App\Services\Afrit6\Statements::monthly());
-        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Afrit 6 statements to invoice');
+        $html = $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Afrit 6 statements to invoice')->assertSee('Invoice · do it now')->getContent();
+        $this->assertMatchesRegularExpression('/db-hot[^>]*>\s*<b>\d+<\/b>\s*<span>Afrit 6 statements to invoice/', $html);
 
         // December: the shelf that is still in use rolls on by itself, the freed pallet place does not.
         $dec = collect((new \App\Services\Afrit6\StatementBuilder($m))->build(\Illuminate\Support\Carbon::parse('2026-12-15'))['lines']);

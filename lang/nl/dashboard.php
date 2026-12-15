@@ -57,6 +57,7 @@ return [
     ],
     'prio' => [
         'hot' => 'Klant · nu actie',
+        'invoice' => 'Factureren · nu doen',
         'high' => 'Prioriteit',
         'normal' => 'Te doen',
     ],

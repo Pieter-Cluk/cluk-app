@@ -185,11 +185,11 @@ class DashboardController extends Controller
 
         // Priority: a customer in touch is hot and comes first, then what is late or blocks work, then the rest.
         $t = array_map(function ($x) {
-            $x['prio'] = in_array($x['key'], self::CUSTOMER_TASKS, true) ? 'hot' : ($x['tone'] === 'info' ? 'normal' : 'high');
+            $x['prio'] = in_array($x['key'], self::CUSTOMER_TASKS, true) ? 'hot' : (in_array($x['key'], self::INVOICE_TASKS, true) ? 'invoice' : ($x['tone'] === 'info' ? 'normal' : 'high'));
 
             return $x;
         }, array_values(array_filter($t, fn ($x) => $x['n'] > 0 || ! empty($x['note']))));
-        $rank = ['hot' => 0, 'high' => 1, 'normal' => 2];
+        $rank = ['hot' => 0, 'invoice' => 1, 'high' => 2, 'normal' => 3];
         usort($t, fn ($a, $b) => $rank[$a['prio']] <=> $rank[$b['prio']]);
 
         return $t;
@@ -197,6 +197,9 @@ class DashboardController extends Controller
 
     /** Tasks where a customer is waiting for us: always on top, in red. */
     public const CUSTOMER_TASKS = ['chats', 'clukie_live', 'incoming', 'quote_changes', 'venue_requests', 'afrit6_confirm'];
+
+    /** Money waiting to be invoiced: red too, right after the customers. */
+    public const INVOICE_TASKS = ['to_invoice', 'pf_check', 'pf_back', 'a6_invoice', 'late_pay'];
 
     /** Today in motion: what goes out, comes back, and today's bookings. */
     private function motion(User $u, string $type, string $tab): array
