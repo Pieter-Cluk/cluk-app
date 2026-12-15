@@ -7,7 +7,10 @@
             <h1>{{ __('nav.items.preinvoice') }}</h1>
             <p class="muted">{{ __('finance.intro') }}</p>
         </div>
-        @if (\App\Services\Finance\DirectInvoices::canMake(auth()->user()))<div class="pagehead-actions"><a class="btn primary" href="{{ route('finance.direct.create') }}">{{ __('finance.direct.new') }}</a></div>@endif
+        <div class="pagehead-actions">
+            @if (auth()->user()->canUseModule('preinvoice', 2))<a class="btn" href="{{ route('finance.earlier.create') }}">{{ __('finance.earlier.new') }}</a>@endif
+            @if (\App\Services\Finance\DirectInvoices::canMake(auth()->user()))<a class="btn primary" href="{{ route('finance.direct.create') }}">{{ __('finance.direct.new') }}</a>@endif
+        </div>
     </div>
     @include('partials.flash')
     @if ($ready->isNotEmpty())
@@ -60,6 +63,7 @@
                     <p class="muted">{{ $sel->description }} · {{ __('finance.made_by', ['name' => $sel->madeBy?->name ?? '—']) }} · {{ __('finance.from') }} {{ $sel->source_code }}</p>
                     <p><span @class(['pill', 'pill-warn' => $sel->status === 'check', 'pill-danger' => $sel->status === 'back', 'pill-info' => $sel->status === 'sent', 'pill-ok' => $sel->status === 'paid'])>{{ __('finance.statuses.'.$sel->status) }}@if ($sel->invoice_number) · {{ $sel->invoice_number }}@endif</span>
                         @if ($sel->source_type === 'direct') <span class="pill">{{ __('finance.direct.badge') }}</span>@endif
+                        @if ($sel->isEarlier()) <span class="pill">{{ __('finance.earlier.badge') }}</span>@endif
                         @if (\App\Services\Finance\DirectInvoices::canEdit($sel, auth()->user())) <a class="btn btn-sm" href="{{ route('finance.direct.edit', $sel) }}">{{ __('finance.direct.edit') }}</a>@endif</p>
                     @if ($sel->reds() && $sel->status === 'check')<div class="flash flash-err">⚑ {{ trans_choice('finance.banner', $sel->reds(), ['n' => $sel->reds()]) }}</div>@endif
                     <dl class="facts">
@@ -151,20 +155,32 @@
                         </div>
                     </section>
                 @endif
+                @if ($sel->isEarlier() && $sel->original_pdf)
+                    <p><a class="btn btn-sm" href="{{ route('finance.original', $sel) }}">{{ __('finance.earlier.original') }}</a></p>
+                @endif
                 @if ($canDecide && $sel->status === 'sent')
                     <section class="card">
+                        @if ($sel->paid_cents > 0)<p>{{ __('finance.part.status', ['paid' => $eur($sel->paid_cents), 'open' => $eur($sel->openCents())]) }}</p>@endif
                         <form method="post" action="{{ route('finance.paid', $sel) }}">@csrf<button class="btn" type="submit">{{ __('finance.mark_paid') }}</button></form>
                         <small class="muted">{{ __('finance.paid_hint') }}</small>
-                        @if ($sel->isOverdue())
+                        <details class="mt-sm"><summary class="linkbtn">{{ __('finance.part.add') }}</summary>
+                            <form method="post" action="{{ route('finance.part', $sel) }}" class="inline-form mt-sm">@csrf
+                                <span class="nowrap">€ <input type="number" step="0.01" min="0.01" max="{{ $sel->openCents() / 100 }}" name="amount" required class="w-sm" aria-label="{{ __('finance.part.amount') }}"></span>
+                                <button class="btn btn-sm" type="submit">{{ __('finance.part.save') }}</button>
+                            </form>
+                        </details>
+                        @if ($sel->isOverdue() && $sel->chargesInterest())
                             @php($fee = \App\Services\Finance\PreInvoices::lateFee($sel))
                             <div class="pf-late mt">
                                 <h3>{{ __('finance.late_title', ['n' => $fee['days']]) }}</h3>
-                                <p>{{ __('finance.late_text', ['interest' => $eur($fee['interest']), 'rate' => config('afrit6.payment.statutory_rate'), 'fixed' => $eur($fee['fixed'])]) }}</p>
+                                <p>{{ __('finance.late_text', ['interest' => $eur($fee['interest']), 'rate' => config('afrit6.payment.statutory_rate'), 'fixed' => $eur($fee['fixed'])]) }}@if ($sel->paid_cents > 0) {{ __('finance.part.interest_on', ['open' => $eur($sel->openCents())]) }}@endif</p>
                                 @if (\App\Services\Finance\PreInvoices::isPrivate($sel))<p class="muted small">{{ __('finance.late_private') }}</p>@endif
                                 @if ($sel->reminder?->decision)<p><span class="pill">{{ __('finance.late_decisions.'.$sel->reminder->decision) }}</span> {{ $sel->reminder->decidedBy?->name }}@if ($sel->reminder->reason) · {{ $sel->reminder->reason }}@endif</p>@endif
-                                @if ($made = $sel->reminder?->interestInvoice)<p><a href="{{ route('finance.index', ['pf' => $made->id]) }}">{{ __('finance.interest.made', ['number' => $made->number, 'amount' => $eur($made->gross_cents)]) }} →</a></p>@endif
+                                @php($madeAll = $sel->reminder ? \App\Models\Finance\PreInvoice::where(fn ($q) => $q->where(fn ($q) => $q->where('source_type', 'interest')->where('source_id', $sel->reminder->id))->orWhere(fn ($q) => $q->where('source_type', 'interest_more')->whereIn('source_id', $sel->reminder->charges()->pluck('id'))))->where('status', '!=', 'cancelled')->orderBy('id')->get() : collect())
+                                @foreach ($madeAll as $made)<p class="small"><a href="{{ route('finance.index', ['pf' => $made->id]) }}">{{ __('finance.interest.made', ['number' => $made->number, 'amount' => $eur($made->gross_cents)]) }} →</a></p>@endforeach
+                                @if ($sel->reminder?->decision === 'monthly' && $sel->reminder->interest_until)<p class="muted small">{{ __('finance.interest.next', ['until' => $sel->reminder->interest_until->format('d/m/Y'), 'next' => $sel->reminder->interest_until->copy()->addMonth()->format('d/m/Y')]) }}</p>@endif
                                 <form method="post" action="{{ route('finance.late', $sel) }}" class="stack-sm">@csrf
-                                    <select name="decision" aria-label="{{ __('finance.late_decide') }}">@php($def = $sel->reminder?->decision ?? (\App\Services\Finance\PreInvoices::isPrivate($sel) ? 'skip' : 'now'))@foreach (\App\Models\Finance\Reminder::DECISIONS as $d)<option value="{{ $d }}" @selected($d === $def)>{{ __('finance.late_decisions.'.$d) }}</option>@endforeach</select>
+                                    <select name="decision" aria-label="{{ __('finance.late_decide') }}">@php($def = $sel->reminder?->decision ?? (\App\Services\Finance\PreInvoices::isPrivate($sel) ? 'skip' : 'monthly'))@foreach (\App\Models\Finance\Reminder::DECISIONS as $d)<option value="{{ $d }}" @selected($d === $def)>{{ __('finance.late_decisions.'.$d) }}</option>@endforeach</select>
                                     <input name="reason" maxlength="500" placeholder="{{ __('finance.late_reason') }}" aria-label="{{ __('finance.late_reason') }}">
                                     <div><button class="btn" type="submit">{{ __('finance.late_decide') }}</button></div>
                                 </form>

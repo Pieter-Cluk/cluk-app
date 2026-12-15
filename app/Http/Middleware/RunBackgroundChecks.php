@@ -57,6 +57,10 @@ class RunBackgroundChecks
             if (Cache::add('jobs:capacity:'.$now->format('Y-m-d-H'), 1, 3700)) {
                 \App\Services\Warehouse\Capacity::record();
             }
+            // Late-payment interest for invoices that stay open: a new interest proforma every month.
+            if ($now->hour >= 7 && Cache::add('jobs:interest:'.$now->toDateString(), 1, 90000)) {
+                \App\Services\Finance\PreInvoices::monthlyInterest();
+            }
             if (Cache::add('jobs:webprune:'.$now->toDateString(), 1, 90000)) {
                 WebActivity::prune();
                 \App\Http\Controllers\AssistantController::prune();

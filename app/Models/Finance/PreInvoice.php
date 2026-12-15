@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /** A proforma waiting for the accountant, then the invoice made in OkiOki. */
 #[Fillable([
     'number', 'source_type', 'source_id', 'source_code', 'module', 'company_id', 'member_id', 'made_by_id', 'owner_id', 'description', 'status',
-    'lines', 'vat_code', 'vat_rate_bp', 'net_cents', 'cost_cents', 'vat_cents', 'gross_cents', 'po_number', 'payment_days', 'service_date', 'checks',
+    'lines', 'vat_code', 'vat_rate_bp', 'net_cents', 'cost_cents', 'vat_cents', 'gross_cents', 'paid_cents', 'original_pdf', 'po_number', 'payment_days', 'service_date', 'checks',
     'override_by_id', 'back_note', 'sent_at', 'sent_by_id', 'invoice_number', 'invoice_date', 'due_date', 'paid_at', 'no_invoice_reason', 'cancelled_by_id', 'cancelled_at',
 ])]
 class PreInvoice extends Model
@@ -27,7 +27,7 @@ class PreInvoice extends Model
     {
         return [
             'lines' => 'array', 'checks' => 'array', 'service_date' => 'date', 'invoice_date' => 'date', 'due_date' => 'date', 'sent_at' => 'datetime', 'paid_at' => 'datetime', 'okioki_sent_at' => 'datetime', 'cancelled_at' => 'datetime',
-            'net_cents' => 'integer', 'cost_cents' => 'integer', 'vat_cents' => 'integer', 'gross_cents' => 'integer', 'vat_rate_bp' => 'integer', 'payment_days' => 'integer',
+            'net_cents' => 'integer', 'cost_cents' => 'integer', 'vat_cents' => 'integer', 'gross_cents' => 'integer', 'paid_cents' => 'integer', 'vat_rate_bp' => 'integer', 'payment_days' => 'integer',
         ];
     }
 
@@ -84,6 +84,24 @@ class PreInvoice extends Model
     public function ambers(): int
     {
         return collect($this->checks ?? [])->where('level', 'warn')->count();
+    }
+
+    /** What the customer still has to pay (after part payments). */
+    public function openCents(): int
+    {
+        return max(0, (int) $this->gross_cents - (int) $this->paid_cents);
+    }
+
+    /** Made before the app: registered here to follow the payment and the late-payment interest. */
+    public function isEarlier(): bool
+    {
+        return $this->source_type === 'earlier';
+    }
+
+    /** No interest on interest: the late-payment proformas themselves do not get a reminder with interest. */
+    public function chargesInterest(): bool
+    {
+        return ! in_array($this->source_type, ['interest', 'interest_more'], true);
     }
 
     public function isOverdue(): bool

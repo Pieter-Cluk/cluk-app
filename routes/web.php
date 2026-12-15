@@ -854,6 +854,10 @@ Route::middleware('auth:web')->group(function () {
             Route::post('/{pf}/paid', [PreInvoiceController::class, 'paid'])->whereNumber('pf')->name('finance.paid');
             Route::post('/{pf}/cancel', [PreInvoiceController::class, 'cancel'])->whereNumber('pf')->name('finance.cancel');
             Route::post('/{pf}/late', [PreInvoiceController::class, 'late'])->whereNumber('pf')->name('finance.late');
+            Route::get('/earlier', [\App\Http\Controllers\Finance\EarlierInvoiceController::class, 'create'])->name('finance.earlier.create');
+            Route::post('/earlier', [\App\Http\Controllers\Finance\EarlierInvoiceController::class, 'store'])->name('finance.earlier.store');
+            Route::get('/{pf}/original.pdf', [\App\Http\Controllers\Finance\EarlierInvoiceController::class, 'original'])->whereNumber('pf')->name('finance.original');
+            Route::post('/{pf}/part-payment', [\App\Http\Controllers\Finance\EarlierInvoiceController::class, 'partPayment'])->whereNumber('pf')->name('finance.part');
         });
     });
 

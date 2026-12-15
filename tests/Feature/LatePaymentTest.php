@@ -75,4 +75,57 @@ class LatePaymentTest extends TestCase
         PreInvoices::decide($other, 'skip', 'Good customer', $boss);
         $this->assertSame(1, PreInvoice::where('source_type', 'interest')->count());
     }
+
+    public function test_an_earlier_invoice_with_a_part_payment_gets_interest_now_and_every_month_until_paid(): void
+    {
+        Notification::fake();
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->seed(RoleSeeder::class);
+        $boss = User::factory()->create(['role_id' => Role::where('slug', 'admin')->value('id'), 'locale' => 'en']);
+        $co = Company::create(['name' => 'Demo Club SAS', 'is_customer' => true, 'is_supplier' => false, 'vat_regime' => 'auto', 'language' => 'en', 'country' => 'FR', 'vat_number' => 'FR12345678901']);
+        $rate = (float) config('afrit6.payment.statutory_rate');
+        $fixed = (int) config('afrit6.payment.fixed_compensation');
+
+        // Made before the app, 100 days late, 2,000 paid of 6,814.80.
+        $this->actingAs($boss, 'web')->get('/pre-invoicing/earlier')->assertOk()->assertSee('Register an earlier invoice');
+        $this->actingAs($boss, 'web')->post('/pre-invoicing/earlier', ['company_id' => $co->id, 'module' => 'dryhire', 'invoice_number' => 'INV-9104', 'invoice_date' => today()->subDays(130)->toDateString(),
+            'due_date' => today()->subDays(100)->toDateString(), 'description' => 'Dry hire DJ gear', 'net' => '6814.80', 'vat' => '0', 'paid' => '2000', 'vat_code' => '0% 46/GO',
+            'pdf' => \Illuminate\Http\UploadedFile::fake()->create('inv.pdf', 20, 'application/pdf')])->assertSessionHasNoErrors();
+        $pf = PreInvoice::where('invoice_number', 'INV-9104')->firstOrFail();
+        $this->assertSame(['sent', 681480, 200000, 481480, 'earlier'], [$pf->status, $pf->gross_cents, $pf->paid_cents, $pf->openCents(), $pf->source_type]);
+        $this->assertNull($pf->okioki_sent_at);
+        $this->actingAs($boss, 'web')->get(route('finance.original', $pf))->assertOk();
+        $this->actingAs($boss, 'web')->get(route('finance.index', ['pf' => $pf->id]))->assertOk()->assertSee('Invoice it now and every month until paid')->assertSee('still open');
+
+        // Now and every month: the first one with the fixed compensation, on what is still open.
+        $this->actingAs($boss, 'web')->post('/pre-invoicing/'.$pf->id.'/late', ['decision' => 'monthly'])->assertSessionHasNoErrors();
+        $first = PreInvoice::where('source_type', 'interest')->firstOrFail();
+        $this->assertSame((int) round(481480 * $rate / 100 * 100 / 365) + $fixed, $first->net_cents);
+        $this->assertSame(0, PreInvoices::monthlyInterest()); // not a month yet
+
+        // A month later: a new interest proforma for those days only, no second fixed compensation.
+        $this->travel(31)->days();
+        $this->assertSame(1, PreInvoices::monthlyInterest());
+        $second = PreInvoice::where('source_type', 'interest_more')->firstOrFail();
+        $this->assertSame((int) round(481480 * $rate / 100 * 31 / 365), $second->net_cents);
+        $this->assertSame([0, 'NS'], [$second->vat_cents, $second->vat_code]);
+        $this->assertStringContainsString('(31 days at', $second->lines[0]['d']);
+        $this->assertFalse($second->chargesInterest()); // no interest on interest
+        $this->assertSame(0, PreInvoices::monthlyInterest()); // once per month
+
+        // Part payment 10 days later: interest up to then is invoiced on the old amount, after that on the rest.
+        $this->travel(10)->days();
+        $this->actingAs($boss, 'web')->post(route('finance.part', $pf), ['amount' => '1814.80'])->assertSessionHasNoErrors();
+        $this->assertSame(300000, $pf->fresh()->openCents());
+        $this->assertSame(2, PreInvoice::where('source_type', 'interest_more')->count());
+
+        // Paid 5 days later: the last part up to the payment.
+        $this->travel(5)->days();
+        $this->actingAs($boss, 'web')->post(route('finance.paid', $pf))->assertSessionHasNoErrors();
+        $last = PreInvoice::where('source_type', 'interest_more')->latest('id')->firstOrFail();
+        $this->assertSame((int) round(300000 * $rate / 100 * 5 / 365), $last->net_cents);
+        $this->travel(40)->days();
+        $this->assertSame(0, PreInvoices::monthlyInterest());
+        $this->assertSame(3, PreInvoice::where('source_type', 'interest_more')->count());
+    }
 }

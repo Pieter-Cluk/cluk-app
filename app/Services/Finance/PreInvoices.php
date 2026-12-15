@@ -142,9 +142,20 @@ class PreInvoices
                 return [$orig->company, $orig->member, $orig->owner, $orig->module, __('finance.interest.desc', ['number' => $orig->invoice_number ?? $orig->number], $lang),
                     $rows, 0, $orig->po_number, today(), 'LP-'.($orig->invoice_number ?? $orig->number), null];
             })(),
+            'interest_more' => (function () use ($src, $line) {
+                /** @var \App\Models\Finance\InterestCharge $src */
+                $orig = $src->reminder->preInvoice()->with(['company', 'member', 'owner'])->first();
+                $lang = $orig->company?->language ?: $orig->member?->locale ?: 'en';
+                $no = $orig->invoice_number ?? $orig->number;
+                $rows = [$line(__('finance.interest.line_more', ['number' => $no, 'from' => $src->from_on->format('d/m/Y'), 'to' => $src->until_on->format('d/m/Y'), 'days' => $src->days,
+                    'rate' => config('afrit6.payment.statutory_rate'), 'open' => Pricing::eur($src->open_cents)], $lang), 1, (int) $src->interest_cents, (int) $src->interest_cents)];
+
+                return [$orig->company, $orig->member, $orig->owner, $orig->module, __('finance.interest.desc_more', ['number' => $no, 'month' => $src->until_on->format('m/Y')], $lang),
+                    $rows, 0, $orig->po_number, today(), 'LP-'.$no.'-'.$src->until_on->format('Ymd'), null];
+            })(),
         };
         // Late-payment interest and the fixed compensation are damages: not subject to VAT.
-        $noVat = $type === 'interest';
+        $noVat = in_array($type, ['interest', 'interest_more'], true);
         $rate = $noVat ? null : ($rate ?? $belgian());
         $net = (int) collect($lines)->sum('amount_cents');
         $vat = (int) round($net * ($rate?->rate_bp ?? 0) / 10000);
@@ -181,7 +192,7 @@ class PreInvoices
                 $pf->po_number ? $add('ok', 'company', 'po_ok', ['po' => $pf->po_number]) : $add('bad', 'company', 'po_missing');
             }
             // VAT: the rate must fit the customer (the venue and Afrit 6 are always Belgian VAT).
-            $expected = $pf->source_type === 'interest' ? self::NOT_SUBJECT : (in_array($pf->module, ['factory', 'afrit6'], true) ? (string) CompanyDetail::current()->vat_default_be : $co->vatCode());
+            $expected = in_array($pf->source_type, ['interest', 'interest_more'], true) ? self::NOT_SUBJECT : (in_array($pf->module, ['factory', 'afrit6'], true) ? (string) CompanyDetail::current()->vat_default_be : $co->vatCode());
             $pf->vat_code === $expected ? $add('ok', 'vat', 'vat_fits', ['code' => $pf->vat_code, 'pct' => $pf->vat_rate_bp / 100]) : $add('bad', 'vat', 'vat_wrong', ['code' => (string) $pf->vat_code, 'expected' => $expected]);
             // Customer: unpaid invoices past their due date.
             $late = PreInvoice::where('company_id', $co->id)->where('id', '!=', $pf->id)->where('status', 'sent')->whereDate('due_date', '<', today())->get();
@@ -274,6 +285,10 @@ class PreInvoices
     public static function paid(PreInvoice $pf, User $by): void
     {
         abort_unless($pf->status === 'sent', 409);
+        // Monthly interest: the last part, up to the day it is paid.
+        if (($r = $pf->reminder) && $r->decision === 'monthly' && $r->interest_until && today()->gt($r->interest_until)) {
+            self::followUp($r, today(), $by);
+        }
         $pf->update(['status' => 'paid', 'paid_at' => now()]);
         AuditLog::record('finance.pf_paid', $pf, [], $by);
         // "Invoice it when they pay": the interest up to today goes to pre-invoicing now.
@@ -290,6 +305,7 @@ class PreInvoices
             'sales' => SalesQuote::find($pf->source_id),
             'afrit6' => Statement::find($pf->source_id),
             'interest' => Reminder::find($pf->source_id),
+            'interest_more' => \App\Models\Finance\InterestCharge::find($pf->source_id),
             default => null,
         };
     }
@@ -298,9 +314,78 @@ class PreInvoices
     public static function lateFee(PreInvoice $pf, ?Carbon $until = null): array
     {
         $days = $pf->due_date ? max(0, (int) $pf->due_date->diffInDays($until ?? today(), false)) : 0;
-        $interest = (int) round($pf->gross_cents * (float) config('afrit6.payment.statutory_rate') / 100 * $days / 365);
+        $interest = self::interestOn($pf->openCents(), $days);
 
         return ['days' => $days, 'interest' => $interest, 'fixed' => (int) config('afrit6.payment.fixed_compensation')];
+    }
+
+    /** Simple interest at the statutory rate on an open amount for a number of days. */
+    public static function interestOn(int $open, int $days): int
+    {
+        return (int) round($open * (float) config('afrit6.payment.statutory_rate') / 100 * $days / 365);
+    }
+
+    /**
+     * Monthly follow-up: the interest on what is still open, from the day after the last interest invoice
+     * until $until, as a new proforma. The fixed compensation is only on the first one.
+     */
+    public static function followUp(Reminder $r, Carbon $until, ?User $by): ?PreInvoice
+    {
+        $pf = $r->preInvoice;
+        $last = $r->interest_until;
+        if (! $pf || ! $last || ! $until->copy()->startOfDay()->gt($last)) {
+            return null;
+        }
+        $days = (int) $last->diffInDays($until->copy()->startOfDay());
+        $interest = self::interestOn($pf->openCents(), $days);
+        if ($interest <= 0) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($r, $pf, $last, $until, $days, $interest, $by) {
+            $c = \App\Models\Finance\InterestCharge::create(['reminder_id' => $r->id, 'from_on' => $last->copy()->addDay(), 'until_on' => $until->copy()->startOfDay(),
+                'days' => $days, 'open_cents' => $pf->openCents(), 'interest_cents' => $interest]);
+            $new = self::make('interest_more', $c, $by);
+            $c->update(['pre_invoice_id' => $new->id]);
+            $r->update(['interest_until' => $until->copy()->startOfDay(), 'pre_invoice_made_id' => $new->id]);
+            AuditLog::record('finance.interest_more', $pf, ['days' => $days, 'interest' => Pricing::eur($interest), 'proforma' => $new->number], $by);
+
+            return $new;
+        });
+    }
+
+    /** Every month a new interest proforma for invoices that stay open (decision "monthly"). Runs once a day. */
+    public static function monthlyInterest(): int
+    {
+        $n = 0;
+        foreach (Reminder::with('preInvoice')->where('decision', 'monthly')->whereNotNull('interest_until')->whereDate('interest_until', '<=', today()->subMonth())->get() as $r) {
+            if ($r->preInvoice?->status === 'sent' && self::followUp($r, today(), null)) {
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /**
+     * An invoice made before the app (or in another program): registered so the app follows the payment
+     * and the late-payment interest. It is not sent to the accountant again.
+     */
+    public static function registerEarlier(array $d, User $by): PreInvoice
+    {
+        $pf = PreInvoice::create([
+            'number' => PreInvoice::nextNumber(), 'source_type' => 'earlier', 'source_id' => 0, 'source_code' => $d['invoice_number'], 'module' => $d['module'],
+            'company_id' => $d['company_id'], 'made_by_id' => $by->id, 'description' => $d['description'], 'status' => $d['paid_cents'] >= $d['gross_cents'] ? 'paid' : 'sent',
+            'lines' => [['d' => $d['description'], 'q' => '1', 'unit_cents' => $d['net_cents'], 'amount_cents' => $d['net_cents'], 'note' => null]],
+            'vat_code' => $d['vat_code'] ?? null, 'vat_rate_bp' => $d['net_cents'] ? (int) round($d['vat_cents'] / $d['net_cents'] * 10000) : 0,
+            'net_cents' => $d['net_cents'], 'cost_cents' => 0, 'vat_cents' => $d['vat_cents'], 'gross_cents' => $d['gross_cents'], 'paid_cents' => $d['paid_cents'],
+            'po_number' => $d['po_number'] ?? null, 'payment_days' => max(0, (int) $d['invoice_date']->diffInDays($d['due_date'], false)), 'service_date' => $d['invoice_date'],
+            'invoice_number' => $d['invoice_number'], 'invoice_date' => $d['invoice_date'], 'due_date' => $d['due_date'], 'sent_at' => $d['invoice_date'], 'sent_by_id' => $by->id,
+            'original_pdf' => $d['original_pdf'] ?? null, 'checks' => [],
+        ]);
+        AuditLog::record('finance.earlier_registered', $pf, ['invoice' => $pf->invoice_number, 'total' => Pricing::eur($pf->gross_cents), 'open' => Pricing::eur($pf->openCents())], $by);
+
+        return $pf;
     }
 
     public static function decide(PreInvoice $pf, string $decision, ?string $reason, User $by): Reminder
@@ -309,8 +394,8 @@ class PreInvoices
         $r = Reminder::updateOrCreate(['pre_invoice_id' => $pf->id], ['decision' => $decision, 'reason' => $reason, 'interest_cents' => $fee['interest'], 'fixed_cents' => $fee['fixed'],
             'days' => $fee['days'], 'decided_by_id' => $by->id, 'decided_at' => now()]);
         AuditLog::record('finance.late_'.$decision, $pf, ['days' => $fee['days'], 'interest' => Pricing::eur($fee['interest']), 'fixed' => Pricing::eur($fee['fixed']), 'reason' => $reason], $by);
-        // "Invoice it now", or "when they pay" for an invoice that is paid already: the interest proforma is made.
-        if (! $r->pre_invoice_made_id && ($decision === 'now' || ($decision === 'on_payment' && $pf->status === 'paid'))) {
+        // "Invoice it now" / "now and every month", or "when they pay" for an invoice that is paid already: the interest proforma is made.
+        if (! $r->pre_invoice_made_id && (in_array($decision, ['now', 'monthly'], true) || ($decision === 'on_payment' && $pf->status === 'paid'))) {
             self::interestProforma($pf, $r, $by);
         }
 
@@ -321,7 +406,7 @@ class PreInvoices
     public static function interestProforma(PreInvoice $pf, Reminder $r, User $by): ?PreInvoice
     {
         $fee = self::lateFee($pf, $pf->paid_at);
-        $r->update(['interest_cents' => $fee['interest'], 'fixed_cents' => $fee['fixed'], 'days' => $fee['days']]);
+        $r->update(['interest_cents' => $fee['interest'], 'fixed_cents' => $fee['fixed'], 'days' => $fee['days'], 'interest_until' => ($pf->paid_at ?? today())->copy()->startOfDay()]);
         if ($fee['interest'] + $fee['fixed'] <= 0) {
             return null;
         }
