@@ -19,7 +19,7 @@ class TaskPriorities
         'sales_tasks' => 'mid', 'sales_accepted' => 'mid', 'sales_goods' => 'mid', 'sales_prepare' => 'mid', 'sales_deliver' => 'mid',
         'purchase_replies' => 'mid', 'purchase_late' => 'mid', 'purchase_transport' => 'mid', 'orders' => 'mid', 'unknown_goods' => 'mid',
         'charges' => 'mid', 'venue_tasks' => 'mid', 'door_codes' => 'mid', 'afrit6_tasks' => 'mid', 'web_accounts' => 'mid', 'due_back' => 'mid',
-        'picks' => 'info', 'tech_checks' => 'info', 'deals_soon' => 'info', 'a6_month_end' => 'info', 'request' => 'info', 'quote' => 'info', 'followup' => 'info', 'won' => 'info',
+        'picks' => 'info', 'tech_checks' => 'info', 'deals_soon' => 'info', 'a6_month_end' => 'info',
     ];
 
     private static ?array $cache = null;
