@@ -95,8 +95,16 @@ class WebsiteSalesTest extends TestCase
         $this->assertCount(1, $m->payload['lines']);
         $this->assertSame(47600, $m->payload['total_cents']);
         $this->assertStringContainsString('4 × Shure SM58 (S-200001)', $m->body);
-        Notification::assertSentOnDemand(Confirmation::class);
+        Notification::assertSentOnDemand(Confirmation::class, fn ($n) => $n->replyTo === 'requests@cluk.live'); // answers land in Sales › Incoming
 
         $this->postJson('/site/sales/request', ['name' => 'X', 'email' => 'x@example.be', 'lines' => []])->assertStatus(422);
+    }
+
+    public function test_the_website_sends_visitors_to_the_requests_mailbox(): void
+    {
+        // The platform reads requests@cluk.live, so the contact link and the fallback text point there, not to info@.
+        $page = $this->get('/site/sales')->assertOk();
+        $page->assertSee('href="mailto:requests@cluk.live"', false)->assertSee('or email requests@cluk.live.')->assertDontSee('info@cluk.live');
+        $this->get('/site/dry-hire')->assertOk()->assertSee('or email requests@cluk.live.')->assertDontSee(':email');
     }
 }
