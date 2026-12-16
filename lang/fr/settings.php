@@ -160,7 +160,7 @@ return [
         ],
     ],
     'priorities' => [
-        'intro' => 'L’ordre et la couleur des tâches sur le tableau de bord. Le numéro 1 vient en premier. Haute est rouge, moyenne est jaune, information est bleue. Même numéro : l’ordre par défaut décide.',
+        'intro' => 'L’ordre et la couleur des tâches sur le tableau de bord. Le numéro 1 vient en premier. Urgent est rouge plein (agir maintenant), haute est rouge, moyenne est jaune, information est bleue. Même numéro : l’ordre par défaut décide.',
         'number' => 'N°',
         'level' => 'Priorité',
         'task' => 'Tâche',
@@ -170,6 +170,7 @@ return [
         'saved' => 'Priorités enregistrées : le tableau de bord les suit maintenant.',
         'reset_done' => 'Priorités remises par défaut.',
         'levels' => [
+            'urgent' => 'Urgent',
             'high' => 'Haute',
             'mid' => 'Moyenne',
             'info' => 'Information',

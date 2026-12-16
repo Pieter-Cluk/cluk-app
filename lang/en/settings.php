@@ -160,7 +160,7 @@ return [
         ],
     ],
     'priorities' => [
-        'intro' => 'The order and colour of the tasks on the dashboard. Number 1 comes first. High is red, mid is yellow, information is blue. Same number: the default order decides.',
+        'intro' => 'The order and colour of the tasks on the dashboard. Number 1 comes first. Urgent is solid red (act now), high is red, mid is yellow, information is blue. Same number: the default order decides.',
         'number' => 'No.',
         'level' => 'Priority',
         'task' => 'Task',
@@ -170,6 +170,7 @@ return [
         'saved' => 'Priorities saved: the dashboard follows them now.',
         'reset_done' => 'Priorities back to the defaults.',
         'levels' => [
+            'urgent' => 'Urgent',
             'high' => 'High',
             'mid' => 'Mid',
             'info' => 'Information',

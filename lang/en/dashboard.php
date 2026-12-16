@@ -56,6 +56,7 @@ return [
         ],
     ],
     'prio' => [
+        'urgent' => 'Urgent · act now',
         'high' => 'High',
         'mid' => 'Mid',
         'info' => 'Information',

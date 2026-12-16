@@ -56,6 +56,7 @@ return [
         ],
     ],
     'prio' => [
+        'urgent' => 'Urgente · actuar ya',
         'high' => 'Alta',
         'mid' => 'Media',
         'info' => 'Información',

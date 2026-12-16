@@ -6,15 +6,15 @@ use App\Models\TaskPriority;
 
 /**
  * The order and colour of the tasks on the dashboard. Number 1 comes first.
- * Level: high (red), mid (yellow), info (blue). Set in Settings › Task priorities; these are the defaults.
+ * Level: urgent (solid red, act now), high (red), mid (yellow), info (blue). Set in Settings › Task priorities; these are the defaults.
  */
 class TaskPriorities
 {
-    public const LEVELS = ['high', 'mid', 'info'];
+    public const LEVELS = ['urgent', 'high', 'mid', 'info'];
 
     /** Default order and level: customers first, then what has to be invoiced, then the work, then for information. */
     public const DEFAULTS = [
-        'chats' => 'high', 'clukie_live' => 'high', 'incoming' => 'high', 'quote_changes' => 'high', 'venue_requests' => 'high', 'afrit6_confirm' => 'high',
+        'chats' => 'urgent', 'clukie_live' => 'urgent', 'incoming' => 'urgent', 'quote_changes' => 'urgent', 'venue_requests' => 'urgent', 'afrit6_confirm' => 'high',
         'to_invoice' => 'high', 'pf_check' => 'high', 'pf_back' => 'high', 'a6_invoice' => 'high', 'late_pay' => 'high', 'interest_open' => 'high',
         'sales_tasks' => 'mid', 'sales_accepted' => 'mid', 'sales_goods' => 'mid', 'sales_prepare' => 'mid', 'sales_deliver' => 'mid',
         'purchase_replies' => 'mid', 'purchase_late' => 'mid', 'purchase_transport' => 'mid', 'orders' => 'mid', 'unknown_goods' => 'mid',

@@ -48,9 +48,9 @@ class TeamChatTest extends TestCase
         $chat = $this->chat(); // talking to Clukie right now
         // Live with Clukie: red strip on any page, and the hot group comes first on the dashboard.
         $this->actingAs($sales, 'web')->get(route('quotes.index'))->assertOk()->assertSee('hot-bar', false)->assertSee('1 visitor is chatting with Clukie now');
-        $page = $this->actingAs($sales, 'web')->get('/dashboard')->assertOk()->assertSee('db-prio-high', false)->assertSee('Chatting with Clukie now')->assertSee('quick-btn', false)->assertSee('New company');
+        $page = $this->actingAs($sales, 'web')->get('/dashboard')->assertOk()->assertSee('db-prio-urgent', false)->assertSee('Chatting with Clukie now')->assertSee('quick-btn', false)->assertSee('New company');
         $html = $page->getContent();
-        $this->assertLessThan(strpos($html, 'db-prio-info') ?: PHP_INT_MAX, strpos($html, 'db-prio-high'));
+        $this->assertLessThan(strpos($html, 'db-prio-info') ?: PHP_INT_MAX, strpos($html, 'db-prio-urgent'));
         // Handed over: waiting for a person, and the poll answers with the strip.
         Clukie::toTeam($chat, 'Wants a price');
         $this->actingAs($sales, 'web')->getJson(route('hot'))->assertOk()->assertJsonPath('waiting', 1)->assertJsonPath('urls.waiting', route('chats.show', $chat));
@@ -72,7 +72,7 @@ class TeamChatTest extends TestCase
 
         // The team hears about it, the dashboard and Incoming lead to the chat.
         Notification::assertSentTo($sales, Confirmation::class, fn ($n) => str_contains($n->subject, 'Jo Peeters'));
-        $this->actingAs($sales, 'web')->get('/dashboard')->assertOk()->assertSee('Chats waiting')->assertSee('db-lv-high', false);
+        $this->actingAs($sales, 'web')->get('/dashboard')->assertOk()->assertSee('Chats waiting')->assertSee('db-lv-urgent', false);
         $this->actingAs($sales, 'web')->get(route('incoming.index', ['open' => $msg->id]))->assertOk()->assertSee(route('chats.show', $chat));
         $this->actingAs($sales, 'web')->get(route('chats.index'))->assertOk()->assertSee('Jo Peeters')->assertSee('Waiting for an answer');
         $this->actingAs($sales, 'web')->get(route('chats.show', $chat))->assertOk()
@@ -206,11 +206,11 @@ class TeamChatTest extends TestCase
         \App\Support\TaskPriorities::forget();
         $this->assertSame(['rank' => 40, 'level' => 'info'], \App\Support\TaskPriorities::of('clukie_live'));
         $this->assertSame('clukie_live', array_key_last(\App\Support\TaskPriorities::all()));
-        $this->actingAs($sales, 'web')->get('/dashboard')->assertOk()->assertSee('db-lv-info', false)->assertDontSee('db-lv-high', false);
+        $this->actingAs($sales, 'web')->get('/dashboard')->assertOk()->assertSee('db-lv-info', false)->assertDontSee('db-lv-urgent', false);
         $this->assertDatabaseHas('audit_logs', ['action' => 'settings.priorities_changed']);
 
         $this->actingAs($admin, 'web')->put('/settings/task-priorities', ['reset' => 1])->assertSessionHasNoErrors();
         \App\Support\TaskPriorities::forget();
-        $this->assertSame('high', \App\Support\TaskPriorities::of('clukie_live')['level']);
+        $this->assertSame('urgent', \App\Support\TaskPriorities::of('clukie_live')['level']);
     }
 }

@@ -160,7 +160,7 @@ return [
         ],
     ],
     'priorities' => [
-        'intro' => 'De volgorde en kleur van de taken op het dashboard. Nummer 1 komt eerst. Hoog is rood, middel is geel, informatie is blauw. Zelfde nummer: de standaardvolgorde beslist.',
+        'intro' => 'De volgorde en kleur van de taken op het dashboard. Nummer 1 komt eerst. Dringend is volrood (nu actie), hoog is rood, middel is geel, informatie is blauw. Zelfde nummer: de standaardvolgorde beslist.',
         'number' => 'Nr.',
         'level' => 'Prioriteit',
         'task' => 'Taak',
@@ -170,6 +170,7 @@ return [
         'saved' => 'Prioriteiten bewaard: het dashboard volgt ze nu.',
         'reset_done' => 'Prioriteiten terug naar standaard.',
         'levels' => [
+            'urgent' => 'Dringend',
             'high' => 'Hoog',
             'mid' => 'Middel',
             'info' => 'Informatie',

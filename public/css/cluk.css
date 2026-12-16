@@ -1400,3 +1400,13 @@ details.card[open]>summary{margin-bottom:12px}
 .pr-dot-high{background:var(--danger-text)}.pr-dot-mid{background:var(--warning-text)}.pr-dot-info{background:var(--info-text)}
 .pr-table input[type=number]{width:72px}
 .pr-table select{min-width:150px}
+
+/* Urgent: a customer is in touch, act now (solid red, pulsing edge) */
+.db-lv-urgent{border:2px solid var(--danger-text);border-radius:10px;padding:10px 12px;margin:6px 0;background:var(--danger-text);color:var(--surface);animation:urgent-pulse 1.8s ease-in-out infinite}
+.db-lv-urgent>b{background:var(--surface);color:var(--danger-text)}
+.db-lv-urgent span,.db-lv-urgent span>small,.db-lv-urgent .db-go{color:var(--surface)}
+.db-lv-urgent:hover{background:color-mix(in srgb,var(--danger-text) 88%,#000)}
+@keyframes urgent-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--danger-text) 55%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--danger-text) 0%,transparent)}}
+@media (prefers-reduced-motion:reduce){.db-lv-urgent{animation:none}}
+.db-prio-urgent{color:var(--danger-text);font-weight:900}
+.pr-dot-urgent{background:var(--danger-text);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger-text) 30%,transparent)}
