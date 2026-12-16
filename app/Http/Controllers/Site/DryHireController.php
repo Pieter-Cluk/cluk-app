@@ -28,7 +28,7 @@ class DryHireController extends SiteController
                 'login' => route('site.account.login'), 'set' => route('site.account.basket.set', 'dryhire'), 'merge' => route('site.account.basket.merge', 'dryhire'),
                 'dates' => route('site.account.basket.dates'), 'send' => route('site.account.basket.send'),
             ],
-            't' => array_merge(__('site.js'), __('site.ajs'), [
+            't' => array_merge(__('site.js'), __('site.ajs'), ['error' => __('site.js.error', ['email' => config('cluk.requests_mailbox')])], [
                 'type' => __('site.dryhire.type'), 'tags' => __('site.dryhire.tags'), 'all' => __('site.dryhire.all'),
                 'show_all' => __('site.dryhire.show_all_brands'), 'show_fewer' => __('site.dryhire.show_fewer'),
                 'your_price' => __('site.dryhire.your_price'), 'list_price' => __('site.dryhire.list_price'),

@@ -35,7 +35,7 @@ class SalesController extends SiteController
                     'login' => route('site.account.login'), 'show' => route('site.account.basket', 'sales'), 'set' => route('site.account.basket.set', 'sales'),
                     'merge' => route('site.account.basket.merge', 'sales'), 'order' => route('site.account.basket.order'),
                 ],
-                't' => __('site.sjs') + __('site.ajs') + ['s_none' => __('site.sales.s_none')],
+                't' => ['error' => __('site.sjs.error', ['email' => config('cluk.requests_mailbox')])] + __('site.sjs') + __('site.ajs') + ['s_none' => __('site.sales.s_none')],
                 's' => ['products' => __('site.sales.s_products'), 'categories' => __('site.sales.s_categories'), 'brands' => __('site.sales.s_brands'),
                     'view_all' => __('site.sales.view_all'), 'more' => __('site.sales.more'), 'less' => __('site.sales.less')],
                 'locale' => $locale,

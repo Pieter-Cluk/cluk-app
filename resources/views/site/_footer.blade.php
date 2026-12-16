@@ -12,7 +12,7 @@
         <a href="{{ $app }}/afrit6">{{ __('site.nav.afrit6') }}</a>
         <a href="{{ route('site.news') }}">{{ __('site.news.title') }}</a>
         <a href="{{ route('site.downloads') }}">{{ __('site.downloads.title') }}</a>
-        <a href="mailto:{{ $co?->email ?: 'info@cluk.live' }}">{{ __('site.footer.contact') }}</a>
+        <a href="mailto:{{ config('cluk.requests_mailbox') }}">{{ __('site.footer.contact') }}</a>
         <a href="{{ route('site.privacy') }}">{{ __('privacy.link') }}</a>
         <a href="#cookies" data-cookie-settings>{{ __('site.consent.settings') }}</a>
       </nav>
@@ -23,5 +23,5 @@
       </div>
     </div>
   </div>
-  <div class="legal"><span>© {{ now()->year }} {{ trim(($co?->legal_name ?: 'CLUK').' '.($co?->legal_form ?? 'BV')) }} · {{ $co?->email ?: 'info@cluk.live' }}@if ($co?->phone) · {{ $co->phone }}@endif @if ($co?->vat_number) · {{ $co->vat_number }}@endif</span><span>{{ $co ? trim($co->street.', '.$co->postcode.' '.$co->city, ' ,') : 'Zulte' }} · {{ __('site.footer.country') }}</span></div>
+  <div class="legal"><span>© {{ now()->year }} {{ trim(($co?->legal_name ?: 'CLUK').' '.($co?->legal_form ?? 'BV')) }} · {{ config('cluk.requests_mailbox') }}@if ($co?->phone) · {{ $co->phone }}@endif @if ($co?->vat_number) · {{ $co->vat_number }}@endif</span><span>{{ $co ? trim($co->street.', '.$co->postcode.' '.$co->city, ' ,') : 'Zulte' }} · {{ __('site.footer.country') }}</span></div>
 </div></footer>

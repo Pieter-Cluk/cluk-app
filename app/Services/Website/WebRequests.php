@@ -79,6 +79,7 @@ class WebRequests
             rows: $lines->map(fn ($l) => [$l['qty'], $l['name'], $l['day_price_cents'] ? Pricing::eur($l['qty'] * $l['day_price_cents']) : '–'])->all(),
             totals: $perDay ? [__('site.request.mail_per_day') => Pricing::eur($perDay), __('site.request.mail_estimate') => Pricing::eur($estimate)] : [],
             team: __('site.request.mail_team'),
+            replyTo: config('cluk.requests_mailbox'), // answers land in Sales › Incoming
         ))->locale($locale);
         SafeMail::notify(Notification::route('mail', $msg->from_email), $mail);
 
@@ -130,6 +131,7 @@ class WebRequests
             rows: $lines->map(fn ($l) => [$l['qty'], $l['name'], $l['list_price_cents'] ? Pricing::eur($l['qty'] * $l['list_price_cents']) : '–'])->all(),
             totals: $total ? [__('site.sales_request.mail_total') => Pricing::eur($total)] : [],
             team: __('site.sales_request.mail_team'),
+            replyTo: config('cluk.requests_mailbox'), // answers land in Sales › Incoming
         ))->locale($locale);
         SafeMail::notify(Notification::route('mail', $msg->from_email), $mail);
 
