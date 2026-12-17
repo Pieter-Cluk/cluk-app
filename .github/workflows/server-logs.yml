@@ -24,6 +24,10 @@ jobs:
           sshpass -e ssh -o ConnectTimeout=20 "$SSH_USER@$SSH_HOST" 'bash -s' > report.txt 2>&1 <<'REMOTE'
           W=$(readlink -f ~/webroots/by-route/app.cluk.live_)
           cd "$W/app" || exit 1
+          php artisan tinker --execute='foreach (App\Models\AuditLog::whereIn("action", ["companies.languages_corrected", "messages.created"])->latest("id")->take(3)->get() as $a) { $d = $a->data; unset($d["company_ids"]); echo $a->action." ".json_encode($d).PHP_EOL; } foreach (App\Models\Media\Message::kind("greeting")->get() as $m) { echo "#".$m->id." ".$m->title." outdated=".(int) $m->translationsOutdated()." nl=".mb_substr($m->subject["nl"] ?? "-", 0, 80)." | fr=".mb_substr($m->subject["fr"] ?? "-", 0, 80)." | es=".mb_substr($m->subject["es"] ?? "-", 0, 80).PHP_EOL; } foreach (DB::table("companies")->selectRaw("coalesce(language,\"-\") as l, count(*) as n")->groupBy("l")->get() as $r) { echo "co ".$r->l." ".$r->n.PHP_EOL; } foreach (DB::table("contacts")->selectRaw("coalesce(language,\"-\") as l, count(*) as n")->groupBy("l")->get() as $r) { echo "contact ".$r->l." ".$r->n.PHP_EOL; }' 2>&1 | tail -30
+          php artisan tinker --execute='$rows = App\Models\Equipment\Item::with(["productCategory", "productSubcategory"])->orderBy("number")->get()->map(fn ($i) => ["id" => $i->id, "number" => $i->number, "kind" => $i->kind, "active" => (int) $i->active, "web" => (int) $i->on_website, "brand" => $i->brand, "type" => $i->type, "name" => $i->name, "cat" => $i->productCategory?->label("en"), "sub" => $i->productSubcategory?->label("en"), "w" => $i->weight_kg, "d" => $i->descriptions]); file_put_contents("/tmp/dryhire.json", json_encode($rows, JSON_UNESCAPED_UNICODE)); echo "items ".count($rows).PHP_EOL;' 2>&1 | tail -3
+          cat /tmp/dryhire.json
+          exit 0
           echo "== clukie chats (last 8)"
           php artisan tinker --execute='foreach (App\Models\Website\Chat::latest("last_message_at")->take(8)->get() as $c) { echo "  #".$c->id." ".$c->status." msgs=".$c->messages()->count()." last=".substr((string) $c->last_message_at, 0, 16)." page=".$c->page.PHP_EOL; foreach ($c->messages()->latest("id")->take(4)->get()->reverse() as $m) { echo "     ".$m->role.": ".mb_substr(str_replace("\n", " ", (string) $m->body), 0, 70).(! empty($m->meta["failed"]) ? " [failed: ".$m->meta["failed"]."]" : "").PHP_EOL; } }' 2>&1 | tail -60
           echo "== clukie log lines today"
@@ -206,3 +210,8 @@ jobs:
             body=$(sed 's/%/%25/g' "$f" | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::notice title=website ($f)::${body}"
           done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report
+          path: report.txt
