@@ -249,11 +249,22 @@ Artisan::command('cluk:link-check {--as= : email of the staff user to click as} 
 })->purpose('Click through all pages and links, read only');
 
 // Dry-hire descriptions in en, nl, fr and es: batches until all active items are done (also runs in the background).
-Artisan::command('cluk:descriptions {--batches=5}', function () {
-    for ($b = 0; $b < (int) $this->option('batches'); $b++) {
-        if (! \App\Services\Equipment\Descriptions::run()) {
-            break;
+Artisan::command('cluk:descriptions {--batches=5} {--minutes=0}', function () {
+    $until = (int) $this->option('minutes') > 0 ? now()->addMinutes((int) $this->option('minutes')) : null;
+    $fails = 0;
+    for ($b = 0; $until ? now()->lt($until) : $b < (int) $this->option('batches'); $b++) {
+        \Illuminate\Support\Facades\Cache::forget('descriptions.pause');
+        if (\App\Services\Equipment\Descriptions::run() === 0) {
+            if (\App\Services\Equipment\Descriptions::pending()->doesntExist() || ++$fails >= 5) {
+                break;
+            }
+            sleep(20);
+        } else {
+            $fails = 0;
         }
+    }
+    if ($e = \Illuminate\Support\Facades\Cache::get('descriptions.error')) {
+        $this->line('Last error: '.$e);
     }
     $p = \App\Services\Equipment\Descriptions::progress();
     $this->info($p['done'].' done, '.$p['left'].' left.');

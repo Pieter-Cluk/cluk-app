@@ -1,0 +1,31 @@
+name: Dry-hire descriptions
+
+# Started by hand. Writes the dry-hire descriptions in en, nl, fr and es on the server for up to the given
+# number of minutes (php artisan cluk:descriptions). Safe to run again: items that are done are skipped.
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'How long to run (minutes, max 300)'
+        default: '240'
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    steps:
+      - name: Write the descriptions on one.com
+        env:
+          SSH_HOST: ssh.cys6r88bx.service.one
+          SSH_USER: cys6r88bx_ssh
+          SSHPASS: ${{ secrets.ONECOM_SSH_PASSWORD }}
+          MINUTES: ${{ github.event.inputs.minutes }}
+        run: |
+          set +e
+          M=$(printf '%d' "${MINUTES:-240}" 2>/dev/null); [ "$M" -gt 0 ] && [ "$M" -le 300 ] || M=240
+          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass >/dev/null
+          export SSHPASS=$(printf '%s' "$SSHPASS" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+          mkdir -p ~/.ssh && ssh-keyscan "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          sshpass -e ssh -o ConnectTimeout=20 -o ServerAliveInterval=60 "$SSH_USER@$SSH_HOST" "cd \$(readlink -f ~/webroots/by-route/app.cluk.live_)/app && php -d max_execution_time=0 artisan cluk:descriptions --minutes=$M" > out.txt 2>&1
+          echo "::notice title=Descriptions::$(tail -c 900 out.txt | sed ':a;N;$!ba;s/\n/%0A/g')"
