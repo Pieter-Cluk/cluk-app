@@ -39,7 +39,8 @@ class Descriptions
             return 0;
         }
         try {
-            $items = self::pending()->with(['productCategory', 'productSubcategory', 'contents'])
+            $skip = Cache::get('descriptions.skip', []);
+            $items = self::pending()->whereNotIn('id', array_keys(array_filter($skip, fn ($n) => $n >= 3)))->with(['productCategory', 'productSubcategory', 'contents'])
                 ->orderByDesc('on_website')->orderBy('id')->limit($batch)->get();
             if ($items->isEmpty()) {
                 return 0;
@@ -55,11 +56,14 @@ class Descriptions
                 $d = $out[(string) $i->id] ?? null;
                 $new = is_array($d) ? array_filter(array_map(fn ($v) => is_string($v) ? trim($v) : '', array_intersect_key($d, array_flip(['en', 'nl', 'fr', 'es'])))) : [];
                 if (count($new) !== 4) {
-                    continue; // not complete: tried again in a later run
+                    $skip[$i->id] = ($skip[$i->id] ?? 0) + 1; // not complete: tried again later, at most 3 times a day
+
+                    continue;
                 }
                 $i->forceFill(['descriptions_old' => $i->descriptions, 'descriptions' => $new, 'descriptions_written_at' => now()])->save();
                 $n++;
             }
+            Cache::put('descriptions.skip', $skip, 86400);
             if ($n && self::pending()->doesntExist()) {
                 AuditLog::record('equipment.descriptions_written', null, self::progress());
             }
