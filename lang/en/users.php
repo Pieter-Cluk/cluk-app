@@ -225,6 +225,7 @@ return [
             'products_tag_saved' => 'Tag changed',
             'products_tag_deleted' => 'Tag deleted',
             'web_account_registered' => 'Website login registered',
+            'companies_languages_corrected' => 'Customer languages corrected by country',
             'mail_bounced' => 'Mail bounced: address blocked',
             'mail_unblocked' => 'Mail address unblocked',
             'chat_replied' => 'Chat answered by the team',
