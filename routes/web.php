@@ -417,6 +417,8 @@ Route::middleware('auth:web')->group(function () {
             Route::get('/items/{item}/edit', [ItemController::class, 'edit'])->whereNumber('item')->name('equipment.edit');
             Route::put('/items/{item}', [ItemController::class, 'update'])->whereNumber('item')->name('equipment.update');
             Route::post('/items/{item}/components', [ItemController::class, 'addComponent'])->whereNumber('item')->name('equipment.components.store');
+            Route::post('/items/{item}/partners', [\App\Http\Controllers\Equipment\ItemPartnerController::class, 'store'])->whereNumber('item')->name('equipment.partners.store');
+            Route::delete('/items/{item}/partners/{partner}', [\App\Http\Controllers\Equipment\ItemPartnerController::class, 'destroy'])->whereNumber(['item', 'partner'])->name('equipment.partners.destroy');
             Route::delete('/items/{item}/components/{child}', [ItemController::class, 'removeComponent'])->whereNumber(['item', 'child'])->name('equipment.components.destroy');
             Route::post('/items/{item}/assets', [ItemController::class, 'addAssets'])->whereNumber('item')->name('equipment.assets.store');
             Route::post('/items/{item}/labels', [ItemController::class, 'reserveLabels'])->whereNumber('item')->name('equipment.assets.reserve');

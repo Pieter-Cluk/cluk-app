@@ -92,6 +92,8 @@ class ItemController extends Controller
             'canMoney' => $user->hasRight('finance.see_margins'),
             'quickOrders' => $item->serial && $user->canUseModule('dryhire', 2) ? \App\Services\Warehouse\QuickMoves::targets($item->id) : collect(),
             'usedIn' => Item::whereHas('children', fn ($q) => $q->whereKey($item->id))->orderBy('number')->get(),
+            'partners' => $item->partners()->with('company')->get(),
+            'partnerChoices' => $user->canUseModule('dryhire', 2) ? \App\Models\Company::active()->where('is_supplier', true)->orderBy('name')->get(['id', 'name']) : collect(),
             'options' => Item::where('id', '!=', $item->id)->whereIn('kind', ['item', 'case'])->orderBy('number')->get(['id', 'number', 'name']),
             'activity' => AuditLog::with('actor')->where('subject_type', $item->getMorphClass())->where('subject_id', $item->id)->latest('id')->limit(20)->get(),
         ]);

@@ -45,7 +45,7 @@ class QuoteController extends Controller
 
     public function show(Request $request, Quote $quote): View
     {
-        $quote->load(['lines.item.contents', 'company', 'contact', 'deal', 'owner', 'sentBy']);
+        $quote->load(['lines.item.contents', 'lines.item.partners', 'company', 'contact', 'deal', 'owner', 'sentBy']);
         $avail = new Availability($quote->out_from, $quote->out_until, $quote->number);
         $canWork = $quote->deal ? $quote->deal->canBeWorkedBy($request->user()) : $request->user()->canUseModule('sales', 2);
 

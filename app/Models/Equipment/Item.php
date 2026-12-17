@@ -209,4 +209,10 @@ class Item extends Model
 
         return $w > 0 ? round($w, 2) : null;
     }
+
+    /** Partners we can sub-hire this item from (preferred first). */
+    public function partners(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ItemPartner::class)->orderByDesc('preferred')->orderBy('id');
+    }
 }

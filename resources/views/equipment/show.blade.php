@@ -277,6 +277,32 @@
                     </form>
                 @endif
             </section>
+            <section class="card" id="partners">
+                <h2>{{ __('equipment.partners.title') }}</h2>
+                @forelse ($partners as $p)
+                    <div class="p-line">
+                        <span>@if ($p->preferred)<span class="pill pill-ok">{{ __('equipment.partners.preferred') }}</span> @endif<b>{{ $p->company?->name }}</b>
+                            @if ($p->their_ref)<br><small class="muted">{{ __('equipment.partners.ref') }}: {{ $p->their_ref }}</small>@endif
+                            @if ($p->note)<br><small class="muted">{{ $p->note }}</small>@endif</span>
+                        <span class="num">@if ($p->their_day_cents !== null)<small>{{ __('equipment.partners.their_day_short', ['amount' => number_format($p->their_day_cents / 100, 2, ',', '.')]) }}</small>@if ($canMoney && ($m = $p->marginPct()) !== null)<br><small @class(['muted' => $m >= 15, 'txt-warn' => $m < 15])>{{ __('equipment.partners.margin', ['pct' => $m]) }}</small>@endif @endif
+                            @if ($canEdit)<form method="post" action="{{ route('equipment.partners.destroy', [$item, $p]) }}" style="display:inline">@csrf @method('DELETE')<button class="linkbtn danger" type="submit" aria-label="{{ __('equipment.partners.remove') }}">✕</button></form>@endif</span>
+                    </div>
+                @empty
+                    <p class="muted small">{{ __('equipment.partners.none') }}</p>
+                @endforelse
+                @if ($canEdit && $partnerChoices->isNotEmpty())
+                    <details class="mt-sm"><summary class="linkbtn">{{ __('equipment.partners.add') }}</summary>
+                        <form method="post" action="{{ route('equipment.partners.store', $item) }}" class="stack-sm mt-sm">@csrf
+                            <select data-pick name="company_id" required aria-label="{{ __('orders.partner') }}"><option value="">{{ __('orders.choose_partner') }}</option>@foreach ($partnerChoices as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select>
+                            <label class="field"><span>{{ __('equipment.partners.their_day') }}</span><input type="number" step="0.01" min="0" name="their_day" class="w-sm"></label>
+                            <label class="field"><span>{{ __('equipment.partners.ref') }}</span><input name="their_ref" maxlength="80"></label>
+                            <label class="field"><span>{{ __('equipment.partners.note') }}</span><input name="note" maxlength="255"></label>
+                            <label class="check"><input type="checkbox" name="preferred" value="1"> {{ __('equipment.partners.make_preferred') }}</label>
+                            <button class="btn" type="submit">{{ __('equipment.partners.save') }}</button>
+                        </form>
+                    </details>
+                @endif
+            </section>
             @if ($usedIn->isNotEmpty())
                 <section class="card">
                     <h2>{{ __('equipment.used_in') }}</h2>

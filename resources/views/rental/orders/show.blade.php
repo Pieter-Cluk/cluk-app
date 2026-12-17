@@ -145,7 +145,8 @@
                                 @csrf
                                 <select data-pick name="supplier_id" required aria-label="{{ __('orders.partner') }}">
                                     <option value="">{{ __('orders.choose_partner') }}</option>
-                                    @foreach ($suppliers->sortByDesc(fn ($s) => in_array('subhire', $s->supplies ?? [], true)) as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
+                                    @php($lp = $line->item ? $line->item->partners : collect())
+                                    @foreach ($suppliers->sortByDesc(fn ($s) => [$lp->contains('company_id', $s->id) ? 1 : 0, in_array('subhire', $s->supplies ?? [], true) ? 1 : 0]) as $s)<option value="{{ $s->id }}" @selected($lp->firstWhere('preferred', true)?->company_id === $s->id)>{{ $lp->contains('company_id', $s->id) ? __('equipment.partners.star').' ' : '' }}{{ $s->name }}</option>@endforeach
                                 </select>
                                 <input type="number" name="qty" min="1" max="{{ $line->pieces() }}" value="{{ max(1, $short) }}" class="in-num in-sm" aria-label="{{ __('orders.pieces') }}">
                                 <fieldset class="tr-pick" aria-label="{{ __('orders.transport.title') }}">

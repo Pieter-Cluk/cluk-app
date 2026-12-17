@@ -357,7 +357,7 @@
                                 @foreach ($itemLines as $line)
                                     @php($free = $line->item ? $avail->free($line->item) : null)
                                     @php($miss = $free !== null ? max(0, (int) ceil((float) $line->qty) - max(0, $free)) : 0)
-                                    <option value="{{ $line->id }}" data-miss="{{ $miss ?: (int) ceil((float) $line->qty) }}">{{ $line->qtyLabel() }} × {{ $line->name }}{{ $miss ? ' · '.__('quotes.sub.missing', ['n' => $miss]) : '' }}</option>
+                                    <option value="{{ $line->id }}" data-miss="{{ $miss ?: (int) ceil((float) $line->qty) }}" data-partners="{{ $line->item ? $line->item->partners->pluck('company_id')->implode(',') : '' }}" data-preferred="{{ $line->item?->partners->firstWhere('preferred', true)?->company_id }}">{{ $line->qtyLabel() }} × {{ $line->name }}{{ $miss ? ' · '.__('quotes.sub.missing', ['n' => $miss]) : '' }}</option>
                                 @endforeach
                             </select>
                             <select data-pick name="supplier_id" required aria-label="{{ __('orders.partner') }}">
@@ -380,7 +380,23 @@
                             const box = document.getElementById('subhire');
                             const pick = box?.querySelector('select[name=line_id]'), qty = box?.querySelector('.js-sub-qty');
                             if (!pick || !qty) return;
-                            const set = () => { const o = pick.selectedOptions[0]; if (o && o.dataset.miss) qty.value = o.dataset.miss; };
+                            const sup = box.querySelector('select[name=supplier_id]');
+                            const base = sup ? [...sup.options].map(o => [o.value, o.textContent]) : [];
+                            const star = @js(__('equipment.partners.star'));
+                            const set = () => {
+                                const o = pick.selectedOptions[0];
+                                if (o && o.dataset.miss) qty.value = o.dataset.miss;
+                                if (!sup) return;
+                                // The item's sub-hire partners first, the preferred one chosen.
+                                const ids = (o?.dataset.partners || '').split(',').filter(Boolean);
+                                const keep = sup.value;
+                                const rows = base.slice(1).map(([v, t]) => [v, t, ids.includes(v)]).sort((a, b) => (b[2] - a[2]) || ids.indexOf(a[0]) - ids.indexOf(b[0]));
+                                sup.innerHTML = '';
+                                sup.append(new Option(base[0][1], ''));
+                                rows.forEach(([v, t, p]) => sup.append(new Option(p ? star + ' ' + t : t, v)));
+                                sup.value = o?.dataset.preferred || (ids.includes(keep) ? keep : (ids[0] || keep));
+                                sup.dispatchEvent(new Event('change'));
+                            };
                             pick.addEventListener('change', set); set();
                         })();
                         </script>

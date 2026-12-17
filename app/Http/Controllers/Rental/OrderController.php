@@ -53,7 +53,7 @@ class OrderController extends Controller
 
     public function show(Request $request, Order $order): View
     {
-        $order->load(['lines.item.contents', 'lines.assets.asset', 'lines.subhireLines.request.supplier', 'subhires.supplier', 'subhires.lines', 'company', 'contact', 'quote', 'deal', 'handedBy', 'assignee', 'approvedBy']);
+        $order->load(['lines.item.contents', 'lines.item.partners', 'lines.assets.asset', 'lines.subhireLines.request.supplier', 'subhires.supplier', 'subhires.lines', 'company', 'contact', 'quote', 'deal', 'handedBy', 'assignee', 'approvedBy']);
         $avail = Orders::availability($order);
         $me = $request->user();
 
