@@ -291,6 +291,8 @@ Route::middleware('auth:web')->group(function () {
         Route::get('/', [SalesTaskController::class, 'index'])->name('index');
         Route::post('/{task}/done', [SalesTaskController::class, 'done'])->whereNumber('task')->name('done');
         Route::post('/{task}/snooze', [SalesTaskController::class, 'snooze'])->whereNumber('task')->name('snooze');
+        Route::get('/{task}/call', [\App\Http\Controllers\Sales\CallSheetController::class, 'show'])->whereNumber('task')->name('call');
+        Route::post('/{task}/call', [\App\Http\Controllers\Sales\CallSheetController::class, 'save'])->whereNumber('task')->name('call.save');
     });
     Route::get('/management', ManagementController::class)->middleware('nav:management')->name('management');
     Route::get('/management/website', WebStatsController::class)->middleware('nav:management')->name('management.website');

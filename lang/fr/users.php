@@ -267,6 +267,7 @@ return [
             'equipment_placed' => 'Pièces placées (bureau)',
             'social_post_shown' => 'Publication affichée sur le site',
             'social_post_hidden' => 'Publication masquée du site',
+            'sales_call_sheet' => 'Client appelé (fiche d’appel)',
             'sales_task_done' => 'Tâche commerciale faite',
             'crm_owner_assigned' => 'Responsable attribué à une société',
             'order_transport' => 'Transport modifié sur une commande',

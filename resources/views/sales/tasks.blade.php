@@ -34,7 +34,7 @@
                         <b><a href="{{ $d['url'] ?? '#' }}">{{ $t->company?->name }}</a></b> <span class="muted">{{ __('salestasks.card.title') }}</span>
                         <div class="st-pills">@foreach ($d['problems'] ?? [] as $pr)<span @class(['pill', 'pill-warn' => in_array($pr, ['credit_red', 'vat_invalid'], true)])>{{ __('salestasks.problems.'.$pr) }}</span>@endforeach</div>
                     @elseif ($t->kind === 'mail')
-                        <b>@if ($d['url'] ?? null)<a href="{{ $d['url'] }}">{{ $t->company?->name ?? $d['email'] }}</a>@else{{ $t->company?->name ?? $d['email'] }}@endif</b> <span class="muted">{{ __('salestasks.mail.title') }}</span>
+                        <b><a href="{{ route('salestasks.call', $t) }}">{{ $t->company?->name ?? $d['email'] }}</a></b> <span class="muted">{{ __('salestasks.mail.title') }}</span>
                         <div class="small"><b>{{ $d['email'] ?? '' }}</b>@if ($t->contact) · {{ $t->contact->name ?? trim($t->contact->first_name.' '.$t->contact->last_name) }}@endif @if (! empty($d['subject'])) · “{{ \Illuminate\Support\Str::limit($d['subject'], 60) }}”@endif</div>
                         @if (! empty($d['detail']))<div class="small muted">{{ \Illuminate\Support\Str::limit($d['detail'], 160) }}</div>@endif
                         <div class="small"><b>{{ __('mailproblems.causes.'.($d['cause'] ?? 'other')) }}</b> {{ __('mailproblems.todo.'.($d['cause'] ?? 'other')) }}</div>
@@ -56,6 +56,7 @@
                     <small class="muted">{{ $t->owner?->name ?? __('salestasks.no_owner') }} · {{ __('salestasks.since', ['when' => $t->created_at->timezone('Europe/Brussels')->format('d/m/Y')]) }}</small>
                 </div>
                 <div class="st-actions">
+                    @if ($t->kind === 'mail')<a class="btn btn-sm primary" href="{{ route('salestasks.call', $t) }}">📞 {{ __('callsheet.open') }}</a>@endif
                     <form method="post" action="{{ route('salestasks.done', $t) }}">@csrf<button class="btn btn-sm" type="submit">✓ {{ __('salestasks.done') }}</button></form>
                     <form method="post" action="{{ route('salestasks.snooze', $t) }}" class="inline-form">@csrf
                         <select name="days" aria-label="{{ __('salestasks.snooze') }}" onchange="this.form.submit()"><option value="">{{ __('salestasks.snooze') }}…</option>@foreach ([1, 3, 7, 14] as $n)<option value="{{ $n }}">{{ trans_choice('salestasks.days', $n, ['n' => $n]) }}</option>@endforeach</select>
