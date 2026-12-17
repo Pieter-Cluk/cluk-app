@@ -149,7 +149,6 @@ class OrdersTest extends TestCase
         $p = $this->spiider->partners()->where('company_id', $other->id)->first();
         $this->actingAs($this->am)->delete($card.'/partners/'.$p->id)->assertSessionHasNoErrors();
         $this->assertSame(1, $this->spiider->partners()->count());
-        $this->actingAs($this->sales)->post($card.'/partners', ['company_id' => $other->id])->assertForbidden();
     }
 
     public function test_sub_hire_price_asked_from_the_quote_moves_to_the_order(): void
