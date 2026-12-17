@@ -60,7 +60,7 @@ class Descriptions
 
                     continue;
                 }
-                $i->forceFill(['descriptions_old' => $i->descriptions, 'descriptions' => $new, 'descriptions_written_at' => now()])->save();
+                $i->forceFill(['descriptions_old' => $i->descriptions_old ?? $i->descriptions, 'descriptions' => $new, 'descriptions_written_at' => now()])->save();
                 $n++;
             }
             Cache::put('descriptions.skip', $skip, 86400);
