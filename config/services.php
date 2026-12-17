@@ -48,6 +48,8 @@ return [
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+        // Dry-hire descriptions need real product knowledge: a stronger model.
+        'descriptions_model' => env('ANTHROPIC_DESCRIPTIONS_MODEL', 'claude-sonnet-5-5'),
     ],
 
     // Website forms post requests to /intake with this token (header X-Intake-Token).

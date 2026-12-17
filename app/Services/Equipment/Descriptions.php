@@ -84,18 +84,20 @@ class Descriptions
             'contents' => $i->kind === 'package' && $i->contents->isNotEmpty() ? $i->contents->map(fn ($c) => $c->pivot->qty.' x '.$c->name)->implode('; ') : null,
             'old_description' => $i->descriptions ? implode(' / ', array_filter($i->descriptions)) : null,
         ], fn ($v) => $v !== null && $v !== ''))->values()->all();
-        $prompt = "You write the product descriptions of CLUK's dry-hire catalogue. CLUK is an event equipment rental company in Belgium (sound, light, video, rigging, power, staging, cables) for technicians and event organisers.\n"
-            ."For each item below, write a description of one to three short sentences (at most 300 characters): what it is and, in general terms, what it is for.\n"
-            ."Rules:\n- Use only the facts in the data (brand, type, name, category, contents, old description). Do not guess how or where it is usually deployed (no 'often used as…', 'ideal for…', 'for large festivals'): say what it is, not how people use it.\n"
-            ."- Never invent figures, specifications, quantities or features that are not given. Keep the figures that are given (lengths, counts, connectors, sizes) exactly.\n"
-            ."- Do not mention prices, availability or CLUK. No marketing superlatives. Plain, factual, helpful.\n"
-            ."- Keep brand names, model names and connector names (Harting, Socapex, powerCON, XLR, DMX, CEE…) as they are.\n"
+        $prompt = "You write the product descriptions of CLUK's dry-hire catalogue. CLUK rents event equipment in Belgium (sound, light, video, rigging, power, staging, cables) to technicians and event organisers, who know the gear.\n"
+            ."For each item below write one to three short sentences (at most 300 characters) that tell a technician what it is: the kind of product and its main, verifiable characteristics.\n"
+            ."Rules:\n"
+            ."- Use the data (brand, type, name, category, contents, old description) and what you know for certain about that exact model from the manufacturer (e.g. 'supercardioid condenser vocal microphone', 'dual 21-inch subwoofer', '16-fader digital mixing console'). If you are not sure of a fact, leave it out.\n"
+            ."- Never invent or guess figures, specifications, quantities, compatibility or features. Keep the figures given in the data (lengths, counts, connectors, sizes) exactly.\n"
+            ."- No claims about how or where it is usually used (no 'often used as front fill', 'ideal for festivals', 'perfect for…'), no marketing words, no prices, no availability, do not mention CLUK.\n"
+            ."- Do not repeat the brand or model name twice, do not mention the catalogue category as such ('listed under…'), and no filler like 'a microphone for capturing sound'. If you know nothing beyond the name, one plain sentence is enough.\n"
+            ."- Keep brand, model and connector names (Harting, Socapex, powerCON, XLR, DMX, CEE…) as they are.\n"
             ."Then translate each description into Dutch as written in Flanders, French as written in Belgium and Spanish (Spain), with the same content.\n"
             ."Answer with JSON only, in this shape: {\"<id>\": {\"en\": \"...\", \"nl\": \"...\", \"fr\": \"...\", \"es\": \"...\"}, ...}\n\n"
             .json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         try {
             $res = Http::timeout(120)->withHeaders(['x-api-key' => (string) config('services.anthropic.key'), 'anthropic-version' => '2023-06-01'])
-                ->post(self::URL, ['model' => config('services.anthropic.model'), 'max_tokens' => 8000, 'messages' => [['role' => 'user', 'content' => $prompt]]]);
+                ->post(self::URL, ['model' => config('services.anthropic.descriptions_model') ?: config('services.anthropic.model'), 'max_tokens' => 8000, 'messages' => [['role' => 'user', 'content' => $prompt]]]);
             if (! $res->successful()) {
                 return self::fail('http '.$res->status().' '.mb_substr((string) $res->json('error.message'), 0, 200));
             }
