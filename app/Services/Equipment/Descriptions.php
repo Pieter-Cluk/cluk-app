@@ -19,7 +19,7 @@ class Descriptions
 {
     public const URL = 'https://api.anthropic.com/v1/messages';
 
-    public const BATCH = 12;
+    public const BATCH = 8;
 
     public static function pending()
     {
@@ -35,7 +35,7 @@ class Descriptions
     /** One batch. Returns how many items got their new descriptions. */
     public static function run(int $batch = self::BATCH): int
     {
-        if (! filled(config('services.anthropic.key')) || Cache::get('descriptions.pause') || ! Cache::add('descriptions.lock', 1, 240)) {
+        if (! filled(config('services.anthropic.key')) || Cache::get('descriptions.pause') || ! Cache::add('descriptions.lock', 1, 300)) {
             return 0;
         }
         try {
@@ -47,7 +47,7 @@ class Descriptions
             }
             $out = self::write($items);
             if ($out === null) {
-                Cache::put('descriptions.pause', true, 600); // the service is not answering: try again in 10 minutes
+                Cache::put('descriptions.pause', true, 300); // the service did not answer well: try again in 5 minutes
 
                 return 0;
             }
@@ -60,7 +60,7 @@ class Descriptions
 
                     continue;
                 }
-                $i->forceFill(['descriptions_old' => $i->descriptions, 'descriptions' => $new, 'descriptions_written_at' => now()])->save();
+                $i->forceFill(['descriptions_old' => $i->descriptions_old ?? $i->descriptions, 'descriptions' => $new, 'descriptions_written_at' => now()])->save();
                 $n++;
             }
             Cache::put('descriptions.skip', $skip, 86400);
@@ -85,8 +85,8 @@ class Descriptions
             'old_description' => $i->descriptions ? implode(' / ', array_filter($i->descriptions)) : null,
         ], fn ($v) => $v !== null && $v !== ''))->values()->all();
         $prompt = "You write the product descriptions of CLUK's dry-hire catalogue. CLUK is an event equipment rental company in Belgium (sound, light, video, rigging, power, staging, cables) for technicians and event organisers.\n"
-            ."For each item below, write a description of one to three short sentences (at most 300 characters): what it is and what it is typically used for at events or productions.\n"
-            ."Rules:\n- Use only the facts in the data (brand, type, name, category, contents, old description) and well-known general facts about that exact product model.\n"
+            ."For each item below, write a description of one to three short sentences (at most 300 characters): what it is and, in general terms, what it is for.\n"
+            ."Rules:\n- Use only the facts in the data (brand, type, name, category, contents, old description). Do not guess how or where it is usually deployed (no 'often used as…', 'ideal for…', 'for large festivals'): say what it is, not how people use it.\n"
             ."- Never invent figures, specifications, quantities or features that are not given. Keep the figures that are given (lengths, counts, connectors, sizes) exactly.\n"
             ."- Do not mention prices, availability or CLUK. No marketing superlatives. Plain, factual, helpful.\n"
             ."- Keep brand names, model names and connector names (Harting, Socapex, powerCON, XLR, DMX, CEE…) as they are.\n"
@@ -97,18 +97,25 @@ class Descriptions
             $res = Http::timeout(120)->withHeaders(['x-api-key' => (string) config('services.anthropic.key'), 'anthropic-version' => '2023-06-01'])
                 ->post(self::URL, ['model' => config('services.anthropic.model'), 'max_tokens' => 8000, 'messages' => [['role' => 'user', 'content' => $prompt]]]);
             if (! $res->successful()) {
-                Log::warning('Item descriptions: the service failed', ['http' => $res->status(), 'error' => mb_substr((string) $res->json('error.message'), 0, 200)]);
-
-                return null;
+                return self::fail('http '.$res->status().' '.mb_substr((string) $res->json('error.message'), 0, 200));
             }
             $text = (string) collect($res->json('content', []))->where('type', 'text')->pluck('text')->implode('');
-            $json = json_decode(trim(preg_replace('/^```(json)?|```$/m', '', $text)), true);
+            $start = strpos($text, '{');
+            $end = strrpos($text, '}');
+            $json = $start !== false && $end !== false ? json_decode(substr($text, $start, $end - $start + 1), true) : null;
 
-            return is_array($json) ? $json : null;
+            return is_array($json) ? $json : self::fail('answer not JSON (stop: '.$res->json('stop_reason').', '.strlen($text).' chars)');
         } catch (Throwable $e) {
-            Log::warning('Item descriptions: the service is not reachable', ['error' => mb_substr($e->getMessage(), 0, 200)]);
-
-            return null;
+            return self::fail(mb_substr($e->getMessage(), 0, 200));
         }
+    }
+
+    /** Why the last batch failed: kept a day, shown by the server report. */
+    private static function fail(string $why): null
+    {
+        Log::error('Item descriptions failed: '.$why);
+        Cache::put('descriptions.error', now()->format('d/m H:i').' '.$why, 86400);
+
+        return null;
     }
 }
