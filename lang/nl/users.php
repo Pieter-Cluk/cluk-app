@@ -225,6 +225,7 @@ return [
             'products_tag_saved' => 'Tag gewijzigd',
             'products_tag_deleted' => 'Tag verwijderd',
             'web_account_registered' => 'Website-login geregistreerd',
+            'companies_languages_corrected' => 'Taal van klanten verbeterd volgens land',
             'mail_bounced' => 'Mail teruggekomen: adres geblokkeerd',
             'mail_unblocked' => 'Mailadres gedeblokkeerd',
             'chat_replied' => 'Chat beantwoord door het team',

@@ -225,6 +225,7 @@ return [
             'products_tag_saved' => 'Etiqueta cambiada',
             'products_tag_deleted' => 'Etiqueta eliminada',
             'web_account_registered' => 'Acceso de la web registrado',
+            'companies_languages_corrected' => 'Idioma de los clientes corregido según el país',
             'mail_bounced' => 'Correo devuelto: dirección bloqueada',
             'mail_unblocked' => 'Dirección de correo desbloqueada',
             'chat_replied' => 'Chat respondido por el equipo',
