@@ -247,3 +247,15 @@ Artisan::command('cluk:link-check {--as= : email of the staff user to click as} 
         $this->line($l);
     }
 })->purpose('Click through all pages and links, read only');
+
+// Dry-hire descriptions in en, nl, fr and es: batches until all active items are done (also runs in the background).
+Artisan::command('cluk:descriptions {--batches=5}', function () {
+    for ($b = 0; $b < (int) $this->option('batches'); $b++) {
+        if (! \App\Services\Equipment\Descriptions::run()) {
+            break;
+        }
+    }
+    $p = \App\Services\Equipment\Descriptions::progress();
+    $this->info($p['done'].' done, '.$p['left'].' left.');
+})->purpose('Write the dry-hire descriptions in four languages');
+Schedule::command('cluk:descriptions --batches=1')->everyMinute()->withoutOverlapping(10);

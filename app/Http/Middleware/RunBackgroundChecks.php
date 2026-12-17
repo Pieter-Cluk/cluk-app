@@ -83,6 +83,10 @@ class RunBackgroundChecks
             if ($now->hour >= 6 && Cache::add('jobs:a6statements:'.$now->toDateString(), 1, 90000)) {
                 \App\Services\Afrit6\Statements::monthly();
             }
+            // Dry-hire descriptions in four languages: a batch every minute until all items are done.
+            if (Cache::add('jobs:descriptions:'.$now->format('Y-m-d-H-i'), 1, 120)) {
+                \App\Services\Equipment\Descriptions::run();
+            }
             // Bounced mails (undeliverable): read from the sending mailbox every 15 minutes.
             if (Cache::add('jobs:bounces:'.$now->format('Y-m-d-H').':'.intdiv($now->minute, 15), 1, 1000)) {
                 \App\Services\Mail\Bounces::scan();
