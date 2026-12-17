@@ -4,6 +4,7 @@ return [
     'intro' => 'Birthday card, newsletters, promotions, the banner on quotes and the email banners. Write in English; the text is translated into each person’s language. The picture is the same for everyone.',
     'kinds' => [
         'birthday' => 'Birthday card',
+        'greeting' => 'Greetings',
         'newsletter' => 'Newsletters',
         'promotion' => 'Promotions',
         'invitation' => 'Invitations',
@@ -12,6 +13,7 @@ return [
     ],
     'new' => [
         'birthday' => 'New birthday card',
+        'greeting' => 'New greeting',
         'newsletter' => 'New newsletter',
         'promotion' => 'New promotion',
         'invitation' => 'New invitation',
@@ -20,6 +22,7 @@ return [
     ],
     'hints' => [
         'birthday' => 'Sent by email on the birthday of ticked contacts, at 9:00. One card is in use at a time.',
+        'greeting' => 'For Christmas, New Year and other greetings. Goes to every email address we have: contacts, the general address of companies, Afrit 6 members and website accounts. Left out: who unsubscribed and addresses that bounced before. If a mail comes back or is refused, the address is blocked and the account owner gets a mail with what to check.',
         'newsletter' => 'Goes to contacts and Afrit 6 members who said yes to the newsletter. Upload the PDF; send it now or at a set time. Each newsletter goes out once, never again by itself.',
         'promotion' => 'Goes to everyone: all contacts and Afrit 6 members with an email address, except who unsubscribed from promotions. Each mail has an unsubscribe link.',
         'invitation' => 'Invites the contacts of our customers to register on the website. Goes out country by country in small daily batches (weekdays 9:00–16:00); who already has a website account or unsubscribed from promotions is left out.',
@@ -62,6 +65,7 @@ return [
     ],
     'placeholders' => [
         'birthday' => 'e.g. Birthday card 2027',
+        'greeting' => 'e.g. Christmas and New Year 2027',
         'newsletter' => 'e.g. Newsletter November 2026',
         'promotion' => 'e.g. Black Friday LED deals',
         'invitation' => 'e.g. Invitation to register on the website',
@@ -174,4 +178,28 @@ return [
         'resume' => 'Carry on',
     ],
     'still_off' => 'It is still switched off: dates alone do not start it. Click Switch on to use it.',
+    'greeting' => [
+        'draft' => 'Start from our Christmas text',
+        'draft_made' => 'A Christmas and New Year greeting is ready as a draft, in four languages. Adjust it, add a picture, send yourself a test, then send it.',
+    ],
+    'report' => [
+        'title' => 'Delivery',
+        'sent' => ':n sent',
+        'queued' => ':n still to go',
+        'bounced' => ':n came back',
+        'failed' => ':n refused',
+        'blocked' => ':n left out (blocked)',
+        'skipped' => ':n already registered',
+        'problems_hint' => 'These addresses need a check. Each account owner got a mail about their customers, and has a red task until the card is fixed.',
+        'address' => 'Address',
+        'what' => 'What happened',
+        'owner' => 'Account owner',
+        'status' => [
+            'failed' => 'Refused',
+            'blocked' => 'Not sent',
+            'bounced' => 'Came back',
+        ],
+        'no_problems' => 'No problems so far.',
+        'how' => 'Mails that come back are read from the mailbox every 15 minutes; some arrive only hours later.',
+    ],
 ];

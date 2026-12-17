@@ -4,6 +4,7 @@ return [
     'intro' => 'Verjaardagskaart, nieuwsbrieven, promoties, de banner op offertes en de e-mailbanners. Schrijf in het Engels; de tekst wordt vertaald in de taal van elke persoon. De afbeelding is voor iedereen dezelfde.',
     'kinds' => [
         'birthday' => 'Verjaardagskaart',
+        'greeting' => 'Wensen',
         'newsletter' => 'Nieuwsbrieven',
         'promotion' => 'Promoties',
         'invitation' => 'Uitnodigingen',
@@ -12,6 +13,7 @@ return [
     ],
     'new' => [
         'birthday' => 'Nieuwe verjaardagskaart',
+        'greeting' => 'Nieuwe wens',
         'newsletter' => 'Nieuwe nieuwsbrief',
         'promotion' => 'Nieuwe promotie',
         'invitation' => 'Nieuwe uitnodiging',
@@ -20,6 +22,7 @@ return [
     ],
     'hints' => [
         'birthday' => 'Gemaild op de verjaardag van aangevinkte contacten, om 9:00. Er is telkens één kaart in gebruik.',
+        'greeting' => 'Voor kerst, nieuwjaar en andere wensen. Gaat naar elk e-mailadres dat we hebben: contactpersonen, het algemene adres van bedrijven, Afrit 6-leden en website-accounts. Niet naar wie zich uitschreef of adressen die eerder terugkwamen. Komt een mail terug of wordt hij geweigerd, dan wordt het adres geblokkeerd en krijgt de accountverantwoordelijke een mail met wat hij moet nakijken.',
         'newsletter' => 'Gaat naar contacten en Afrit 6-leden die ja zeiden tegen de nieuwsbrief. Upload de pdf; verstuur meteen of op een gekozen tijdstip. Elke nieuwsbrief gaat één keer uit, nooit opnieuw vanzelf.',
         'promotion' => 'Gaat naar iedereen: alle contacten en Afrit 6-leden met een e-mailadres, behalve wie zich afmeldde voor promoties. Elke mail heeft een afmeldlink.',
         'invitation' => 'Nodigt de contactpersonen van onze klanten uit om zich te registreren op de website. Gaat land per land weg in kleine dagelijkse groepen (weekdagen 9:00–16:00); wie al een website-account heeft of zich afmeldde voor promoties, krijgt ze niet.',
@@ -62,6 +65,7 @@ return [
     ],
     'placeholders' => [
         'birthday' => 'bv. Verjaardagskaart 2027',
+        'greeting' => 'bv. Kerst en nieuwjaar 2027',
         'newsletter' => 'bv. Nieuwsbrief november 2026',
         'promotion' => 'bv. Black Friday LED-deals',
         'invitation' => 'bv. Uitnodiging om te registreren op de website',
@@ -174,4 +178,28 @@ return [
         'resume' => 'Verdergaan',
     ],
     'still_off' => 'Dit staat nog uit: data alleen starten het niet. Klik op Aanzetten om het te gebruiken.',
+    'greeting' => [
+        'draft' => 'Begin met onze kersttekst',
+        'draft_made' => 'Een kerst- en nieuwjaarswens staat klaar als ontwerp, in vier talen. Pas hem aan, voeg een foto toe, stuur jezelf een test en verstuur hem dan.',
+    ],
+    'report' => [
+        'title' => 'Aflevering',
+        'sent' => ':n verzonden',
+        'queued' => 'nog :n te gaan',
+        'bounced' => ':n teruggekomen',
+        'failed' => ':n geweigerd',
+        'blocked' => ':n niet verzonden (geblokkeerd)',
+        'skipped' => ':n al geregistreerd',
+        'problems_hint' => 'Deze adressen moeten nagekeken worden. Elke accountverantwoordelijke kreeg een mail over zijn klanten en heeft een rode taak tot de fiche in orde is.',
+        'address' => 'Adres',
+        'what' => 'Wat er gebeurde',
+        'owner' => 'Accountverantwoordelijke',
+        'status' => [
+            'failed' => 'Geweigerd',
+            'blocked' => 'Niet verzonden',
+            'bounced' => 'Teruggekomen',
+        ],
+        'no_problems' => 'Tot nu toe geen problemen.',
+        'how' => 'Mails die terugkomen worden elke 15 minuten uit de mailbox gelezen; sommige komen pas uren later.',
+    ],
 ];

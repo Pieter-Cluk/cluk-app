@@ -4,6 +4,7 @@ return [
     'intro' => 'Tarjeta de cumpleaños, boletines, promociones, el banner en presupuestos y los banners de email. Escribe en inglés; el texto se traduce al idioma de cada persona. La imagen es la misma para todos.',
     'kinds' => [
         'birthday' => 'Tarjeta de cumpleaños',
+        'greeting' => 'Felicitaciones',
         'newsletter' => 'Boletines',
         'promotion' => 'Promociones',
         'invitation' => 'Invitaciones',
@@ -12,6 +13,7 @@ return [
     ],
     'new' => [
         'birthday' => 'Nueva tarjeta de cumpleaños',
+        'greeting' => 'Nueva felicitación',
         'newsletter' => 'Nuevo boletín',
         'promotion' => 'Nueva promoción',
         'invitation' => 'Nueva invitación',
@@ -20,6 +22,7 @@ return [
     ],
     'hints' => [
         'birthday' => 'Se envía por correo el día del cumpleaños de los contactos marcados, a las 9:00. Una tarjeta a la vez.',
+        'greeting' => 'Para Navidad, Año Nuevo y otras felicitaciones. Va a cada dirección de correo que tenemos: contactos, la dirección general de las empresas, miembros de Afrit 6 y cuentas de la web. Excepto quien se dio de baja y las direcciones que ya rebotaron. Si un correo rebota o es rechazado, la dirección se bloquea y el responsable de la cuenta recibe un correo con lo que debe revisar.',
         'newsletter' => 'Va a contactos y miembros de Afrit 6 que aceptaron el boletín. Sube el PDF; envíalo ahora o a una hora fijada. Cada boletín sale una vez, nunca otra vez solo.',
         'promotion' => 'Va a todos: contactos y miembros de Afrit 6 con correo, salvo quien se dio de baja de promociones. Cada correo lleva un enlace de baja.',
         'invitation' => 'Invita a los contactos de nuestros clientes a registrarse en la web. Sale país por país en pequeños lotes diarios (días laborables 9:00–16:00); quien ya tiene cuenta en la web o se dio de baja de las promociones no la recibe.',
@@ -62,6 +65,7 @@ return [
     ],
     'placeholders' => [
         'birthday' => 'p. ej. Tarjeta de cumpleaños 2027',
+        'greeting' => 'p. ej. Navidad y Año Nuevo 2027',
         'newsletter' => 'p. ej. Boletín noviembre 2026',
         'promotion' => 'p. ej. Ofertas LED Black Friday',
         'invitation' => 'p. ej. Invitación a registrarse en la web',
@@ -174,4 +178,28 @@ return [
         'resume' => 'Continuar',
     ],
     'still_off' => 'Todavía está desactivado: las fechas solas no lo inician. Haga clic en Activar para usarlo.',
+    'greeting' => [
+        'draft' => 'Empezar con nuestro texto de Navidad',
+        'draft_made' => 'Una felicitación de Navidad y Año Nuevo está lista como borrador, en cuatro idiomas. Ajústala, añade una imagen, envíate una prueba y luego envíala.',
+    ],
+    'report' => [
+        'title' => 'Entrega',
+        'sent' => ':n enviados',
+        'queued' => 'faltan :n',
+        'bounced' => ':n devueltos',
+        'failed' => ':n rechazados',
+        'blocked' => ':n omitidos (bloqueados)',
+        'skipped' => ':n ya registrados',
+        'problems_hint' => 'Estas direcciones hay que revisarlas. Cada responsable de cuenta recibió un correo sobre sus clientes y tiene una tarea roja hasta que la ficha esté corregida.',
+        'address' => 'Dirección',
+        'what' => 'Qué pasó',
+        'owner' => 'Responsable de la cuenta',
+        'status' => [
+            'failed' => 'Rechazado',
+            'blocked' => 'No enviado',
+            'bounced' => 'Devuelto',
+        ],
+        'no_problems' => 'Sin problemas por ahora.',
+        'how' => 'Los correos devueltos se leen del buzón cada 15 minutos; algunos llegan horas después.',
+    ],
 ];

@@ -4,6 +4,7 @@ return [
     'intro' => 'Carte d’anniversaire, newsletters, promotions, bannière sur les devis et bannières e-mail. Écrivez en anglais ; le texte est traduit dans la langue de chacun. L’image est la même pour tous.',
     'kinds' => [
         'birthday' => 'Carte d’anniversaire',
+        'greeting' => 'Vœux',
         'newsletter' => 'Newsletters',
         'promotion' => 'Promotions',
         'invitation' => 'Invitations',
@@ -12,6 +13,7 @@ return [
     ],
     'new' => [
         'birthday' => 'Nouvelle carte d’anniversaire',
+        'greeting' => 'Nouveaux vœux',
         'newsletter' => 'Nouvelle newsletter',
         'promotion' => 'Nouvelle promotion',
         'invitation' => 'Nouvelle invitation',
@@ -20,6 +22,7 @@ return [
     ],
     'hints' => [
         'birthday' => 'Envoyée par e-mail le jour de l’anniversaire des contacts cochés, à 9 h. Une seule carte à la fois.',
+        'greeting' => 'Pour Noël, le Nouvel An et d’autres vœux. Part vers chaque adresse e-mail que nous avons : contacts, adresse générale des sociétés, membres d’Afrit 6 et comptes du site. Sauf qui s’est désinscrit et les adresses déjà revenues en erreur. Si un mail revient ou est refusé, l’adresse est bloquée et le responsable du compte reçoit un mail avec ce qu’il doit vérifier.',
         'newsletter' => 'Envoyée aux contacts et membres Afrit 6 qui ont accepté la newsletter. Téléversez le PDF ; envoyez maintenant ou à une heure choisie. Chaque newsletter part une fois, jamais deux.',
         'promotion' => 'Envoyée à tous : contacts et membres Afrit 6 avec e-mail, sauf ceux qui se sont désinscrits des promotions. Chaque e-mail a un lien de désinscription.',
         'invitation' => 'Invite les contacts de nos clients à s’inscrire sur le site. Part pays par pays, en petits lots quotidiens (jours ouvrables 9h–16h) ; ceux qui ont déjà un compte sur le site ou se sont désinscrits des promotions ne la reçoivent pas.',
@@ -62,6 +65,7 @@ return [
     ],
     'placeholders' => [
         'birthday' => 'ex. Carte d’anniversaire 2027',
+        'greeting' => 'p. ex. Noël et Nouvel An 2027',
         'newsletter' => 'ex. Newsletter novembre 2026',
         'promotion' => 'ex. Offres LED Black Friday',
         'invitation' => 'p. ex. Invitation à s’inscrire sur le site',
@@ -174,4 +178,28 @@ return [
         'resume' => 'Reprendre',
     ],
     'still_off' => 'C’est encore désactivé : les dates seules ne le lancent pas. Cliquez sur Activer pour l’utiliser.',
+    'greeting' => [
+        'draft' => 'Partir de notre texte de Noël',
+        'draft_made' => 'Des vœux de Noël et de Nouvel An sont prêts en brouillon, en quatre langues. Adaptez-les, ajoutez une image, envoyez-vous un test, puis envoyez-les.',
+    ],
+    'report' => [
+        'title' => 'Remise',
+        'sent' => ':n envoyés',
+        'queued' => 'encore :n à envoyer',
+        'bounced' => ':n revenus',
+        'failed' => ':n refusés',
+        'blocked' => ':n non envoyés (bloqués)',
+        'skipped' => ':n déjà inscrits',
+        'problems_hint' => 'Ces adresses sont à vérifier. Chaque responsable de compte a reçu un mail pour ses clients et a une tâche rouge jusqu’à ce que la fiche soit corrigée.',
+        'address' => 'Adresse',
+        'what' => 'Ce qui s’est passé',
+        'owner' => 'Responsable du compte',
+        'status' => [
+            'failed' => 'Refusé',
+            'blocked' => 'Non envoyé',
+            'bounced' => 'Revenu',
+        ],
+        'no_problems' => 'Aucun problème jusqu’ici.',
+        'how' => 'Les mails qui reviennent sont lus dans la boîte toutes les 15 minutes ; certains n’arrivent que des heures plus tard.',
+    ],
 ];

@@ -42,7 +42,16 @@ class MessageController extends Controller
     {
         $kind = $request->validate(['kind' => ['required', Rule::in(Message::KINDS)]])['kind'];
 
-        return view('media.messages.form', ['m' => new Message(['kind' => $kind, 'subject' => [], 'body' => []]), 'translatorOn' => Translator::available()]);
+        return view('media.messages.form', ['m' => new Message(['kind' => $kind, 'subject' => [], 'body' => []]), 'translatorOn' => Translator::available(), 'report' => null]);
+    }
+
+    /** Greetings: start from the ready-made Christmas and New Year text (in four languages). */
+    public function greetingDraft(Request $request): RedirectResponse
+    {
+        $m = Messages::greetingDraft($request->user());
+        AuditLog::record('messages.created', $m, ['kind' => 'greeting', 'title' => $m->title], $request->user());
+
+        return redirect()->route('messages.edit', $m)->with('status', __('messages.greeting.draft_made'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -61,7 +70,10 @@ class MessageController extends Controller
 
     public function edit(Message $message): View
     {
-        return view('media.messages.form', ['m' => $message->load(['sends']), 'translatorOn' => Translator::available()]);
+        $report = in_array($message->kind, Message::MAILED, true) && in_array($message->status, ['sending', 'paused', 'sent'], true)
+            ? \App\Services\Mail\MailProblems::report($message) : null;
+
+        return view('media.messages.form', ['m' => $message, 'translatorOn' => Translator::available(), 'report' => $report]);
     }
 
     public function update(Request $request, Message $message): RedirectResponse
