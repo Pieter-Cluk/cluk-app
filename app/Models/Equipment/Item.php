@@ -55,7 +55,7 @@ class Item extends Model
     protected function casts(): array
     {
         return [
-            'serial' => 'boolean', 'in_search' => 'boolean', 'on_website' => 'boolean', 'active' => 'boolean', 'descriptions' => 'array',
+            'serial' => 'boolean', 'in_search' => 'boolean', 'on_website' => 'boolean', 'active' => 'boolean', 'descriptions' => 'array', 'descriptions_old' => 'array', 'descriptions_written_at' => 'datetime',
             'stock_qty' => 'integer', 'day_price_cents' => 'integer', 'catalog_price_cents' => 'integer',
             'weight_kg' => 'float', 'width_m' => 'float', 'length_m' => 'float', 'height_m' => 'float',
         ];

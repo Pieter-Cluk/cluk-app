@@ -226,6 +226,7 @@ return [
             'products_tag_deleted' => 'Tag verwijderd',
             'web_account_registered' => 'Website-login geregistreerd',
             'companies_languages_corrected' => 'Taal van klanten verbeterd volgens land',
+            'equipment_descriptions_written' => 'Dry-hire-omschrijvingen in vier talen geschreven',
             'mail_bounced' => 'Mail teruggekomen: adres geblokkeerd',
             'mail_unblocked' => 'Mailadres gedeblokkeerd',
             'chat_replied' => 'Chat beantwoord door het team',
