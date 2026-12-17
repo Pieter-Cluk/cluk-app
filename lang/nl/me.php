@@ -45,6 +45,7 @@ return [
             'task_assigned' => 'Iemand geeft je een taak',
             'web_request' => 'Een klant stuurt een aanvraag via de website',
             'web_chat' => 'Een websitebezoeker wil een persoon in een Clukie-chat',
+            'mail_bounce' => 'Een mail aan een van mijn klanten kon niet afgeleverd worden (met wat ik moet nakijken)',
         ],
         'daily' => 'Dagelijkse samenvatting',
         'daily_hint' => 'Eén e-mail op werkdagen met je open taken. Geen taken, geen e-mail.',

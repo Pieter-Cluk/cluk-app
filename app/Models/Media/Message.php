@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One message: the birthday card, a newsletter (with its PDF), a promotion or the
+ * One message: the birthday card, greetings (e.g. Christmas, to every address we have), a newsletter (with its PDF), a promotion or the
  * banner on quotes, or an email banner under the app's mails. Written in English; the text is translated into each person's
  * language. The picture is the same for everyone.
  */
@@ -18,13 +18,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'active', 'active_from', 'active_until', 'created_by_id', 'sent_by_id', 'plan'])]
 class Message extends Model
 {
-    public const KINDS = ['birthday', 'newsletter', 'promotion', 'invitation', 'banner', 'mail_banner'];
+    public const KINDS = ['birthday', 'greeting', 'newsletter', 'promotion', 'invitation', 'banner', 'mail_banner'];
 
     /** Kinds with a period (from–until) instead of a send moment. */
     public const PERIOD = ['banner', 'mail_banner'];
 
     /** Kinds that are mailed once to a list (the others are "in use" or not). */
-    public const MAILED = ['newsletter', 'promotion', 'invitation'];
+    public const MAILED = ['greeting', 'newsletter', 'promotion', 'invitation'];
 
     public const LOCALES = ['en', 'nl', 'fr', 'es'];
 

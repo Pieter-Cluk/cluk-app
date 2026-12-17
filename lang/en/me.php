@@ -45,6 +45,7 @@ return [
             'task_assigned' => 'Someone gives you a task',
             'web_request' => 'A customer sends a request on the website',
             'web_chat' => 'A website visitor needs a person in a Clukie chat',
+            'mail_bounce' => 'A mail to one of my customers could not be delivered (with what to check)',
         ],
         'daily' => 'Daily summary',
         'daily_hint' => 'One email on working days with your open tasks. No tasks, no email.',

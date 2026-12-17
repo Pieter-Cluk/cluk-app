@@ -10,15 +10,19 @@ use App\Models\Member;
 use App\Models\User;
 use App\Notifications\MessageMail;
 use App\Services\Mail\Bounces;
-use App\Support\SafeMail;
+use App\Services\Mail\MailProblems;
+use App\Services\Sales\CommercialTasks;
+use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Throwable;
 
 /**
- * Sending newsletters and promotions: a message is put on its list once
+ * Sending greetings, newsletters and promotions: a message is put on its list once
  * (everyone gets it once, never twice), then mailed in small batches. A
  * scheduled message goes out once at its time; nothing is ever sent again
  * by itself.
@@ -26,6 +30,12 @@ use Illuminate\Support\Facades\URL;
 class Messages
 {
     public const BATCH = 25;
+
+    /** A mail the mail server refused for a passing reason (busy, no connection) is tried this many times. */
+    public const TRIES = 3;
+
+    /** Tests: deliver a mail with this instead of the mail service. */
+    public static ?Closure $deliverUsing = null;
 
     /** Attach the PDF when it is small enough for Microsoft 365, else a link. */
     public const ATTACH_MAX = 3 * 1024 * 1024;
@@ -62,6 +72,9 @@ class Messages
         if ($m->kind === 'invitation') {
             return self::invitees();
         }
+        if ($m->kind === 'greeting') {
+            return self::everyone();
+        }
         $list = [];
         $contacts = Contact::with('companies:id,language')->whereNotNull('email')
             ->when($m->kind === 'newsletter', fn ($q) => $q->where('newsletter', true), fn ($q) => $q->where('promo_opt_out', false))->get();
@@ -77,6 +90,49 @@ class Messages
         }
 
         return array_diff_key($list, Bounces::blocked());
+    }
+
+    /**
+     * Greetings go to every email address we have: contacts, the general address of companies, Afrit 6 members and
+     * website accounts. Left out: an address that unsubscribed from promotions anywhere, addresses blocked after a
+     * bounce and what is not a valid email address. Each address once (a person before a company's general address).
+     *
+     * @return array<string, array{email: string, contact_id: ?int, member_id: ?int, company_id: ?int, customer_account_id: ?int, locale: string}>
+     */
+    public static function everyone(): array
+    {
+        $list = [];
+        $out = [];
+        $put = function (?string $email, array $who, ?string $locale, bool $optOut) use (&$list, &$out) {
+            $email = mb_strtolower(trim((string) $email));
+            if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                return;
+            }
+            if ($optOut) {
+                $out[$email] = true;
+
+                return;
+            }
+            $list[$email] ??= ['email' => $email, 'contact_id' => null, 'member_id' => null, 'company_id' => null, 'customer_account_id' => null]
+                + ['locale' => self::locale($locale)];
+            foreach ($who as $k => $v) {
+                $list[$email][$k] ??= $v;
+            }
+        };
+        foreach (Contact::with('companies:id,language')->whereNotNull('email')->where('email', '!=', '')->orderBy('id')->get() as $c) {
+            $put($c->email, ['contact_id' => $c->id], $c->language ?: $c->companies->first()?->language, (bool) $c->promo_opt_out);
+        }
+        foreach (Member::whereNotNull('email')->where('status', Member::ACTIVE)->orderBy('id')->get() as $mb) {
+            $put($mb->email, ['member_id' => $mb->id], $mb->locale, (bool) $mb->promo_opt_out);
+        }
+        foreach (DB::table('customer_accounts')->whereNotNull('email')->orderBy('id')->get(['id', 'email', 'locale', 'promo_opt_out']) as $a) {
+            $put($a->email, ['customer_account_id' => $a->id], $a->locale, (bool) $a->promo_opt_out);
+        }
+        foreach (\App\Models\Company::active()->whereNotNull('email')->where('email', '!=', '')->orderBy('id')->get(['id', 'email', 'language', 'promo_opt_out']) as $co) {
+            $put($co->email, ['company_id' => $co->id], $co->language, (bool) $co->promo_opt_out);
+        }
+
+        return array_diff_key($list, $out, Bounces::blocked());
     }
 
     /** Countries first in the plan (in this order); the others follow by size, people without a country last. */
@@ -202,7 +258,8 @@ class Messages
         foreach (Message::where('status', 'scheduled')->where('send_at', '<=', now())->get() as $due) {
             self::start($due, $due->sentBy ?? $due->createdBy ?? User::orderBy('id')->firstOrFail(), false);
         }
-        $done = 0;
+        $done = $blocked = 0;
+        $stop = false;
         foreach (Message::where('status', 'sending')->get() as $m) {
             $invite = $m->kind === 'invitation';
             if ($invite && ! self::invitationHours()) {
@@ -223,21 +280,55 @@ class Messages
 
                     continue;
                 }
-                $first = $s->contact?->first_name ?? $s->member?->first_name;
-                $ok = SafeMail::notify(Notification::route('mail', $s->email), self::mail($m, $s->locale, $s, ['name' => $first]));
-                $s->update(['status' => $ok ? 'sent' : 'failed', 'sent_at' => now()]);
+                $error = self::deliver($m, $s);
                 $done++;
+                if ($error === null) {
+                    $s->update(['status' => 'sent', 'sent_at' => now(), 'error' => null]);
+
+                    continue;
+                }
+                $tries = $s->attempts + 1;
+                if (MailProblems::permanent($error)) {
+                    // The address itself was refused: block it, the account owner gets a mail with what to check.
+                    $blocked += Bounces::block($s->email, $error, $m->text('subject', 'en'), null, 'invalid') ? 1 : 0;
+                    $s->update(['status' => 'failed', 'error' => $error, 'attempts' => $tries, 'sent_at' => now()]);
+
+                    continue;
+                }
+                // A passing problem of the mail service: this mail is tried again later; the round stops here.
+                $s->update(['status' => $tries >= self::TRIES ? 'failed' : 'queued', 'error' => $error, 'attempts' => $tries]);
+                $stop = true;
+                break;
             }
             if (! $m->sends()->where('status', 'queued')->exists()) {
                 $m->update(['status' => 'sent', 'sent_at' => now(), 'sent_count' => $m->sends()->where('status', 'sent')->count()]);
                 AuditLog::record('messages.sent', $m, ['people' => $m->sent_count], $m->sentBy);
             }
-            if ($done >= $limit) {
+            if ($done >= $limit || $stop) {
                 break;
             }
         }
+        if ($blocked) {
+            CommercialTasks::refresh();
+            MailProblems::notify();
+        }
 
         return $done;
+    }
+
+    /** Send one mail of a mailing. Null when it left, else what the mail service answered. */
+    private static function deliver(Message $m, MessageSend $s): ?string
+    {
+        try {
+            $mail = self::mail($m, $s->locale, $s, ['name' => $s->firstName()]);
+            self::$deliverUsing ? (self::$deliverUsing)($s, $mail) : Notification::route('mail', $s->email)->notify($mail);
+
+            return null;
+        } catch (Throwable $e) {
+            Log::warning('Mailing: a mail could not be sent', ['message' => $m->id, 'error' => mb_substr($e->getMessage(), 0, 300)]);
+
+            return mb_substr(trim($e->getMessage()) ?: class_basename($e), 0, 300);
+        }
     }
 
     /**
@@ -316,6 +407,30 @@ class Messages
             'source_hash' => hash('sha256', $subject['en']."\n".$body['en']),
             'plan' => ['countries' => self::FIRST_COUNTRIES, 'per_day' => 200],
             'sent_count' => 0,
+        ]);
+    }
+
+    /** A ready-made Christmas and New Year greeting (en, nl, fr, es), as a draft to adjust and send. */
+    public static function greetingDraft(?User $by = null): Message
+    {
+        $year = (string) now()->addMonth()->year;
+        $subject = [
+            'en' => 'Merry Christmas and a happy '.$year.', {name}!',
+            'nl' => 'Prettige feestdagen en een gelukkig '.$year.', {name}!',
+            'fr' => 'Joyeuses fêtes et bonne année '.$year.', {name} !',
+            'es' => '¡Felices fiestas y feliz '.$year.', {name}!',
+        ];
+        $body = [
+            'en' => "Hi {name},\n\nThank you for working with CLUK this year: for the shows, the hires and your trust.\n\nThe whole team wishes you warm and restful holidays and a happy, healthy $year, full of beautiful events.\n\nSee you next year!\n\nThe CLUK team",
+            'nl' => "Hallo {name},\n\nBedankt om dit jaar met CLUK samen te werken: voor de shows, de verhuringen en je vertrouwen.\n\nHet hele team wenst je warme en rustige feestdagen en een gelukkig, gezond $year, vol mooie events.\n\nTot volgend jaar!\n\nHet CLUK-team",
+            'fr' => "Bonjour {name},\n\nMerci d’avoir travaillé avec CLUK cette année : pour les spectacles, les locations et votre confiance.\n\nToute l’équipe vous souhaite de chaleureuses fêtes de fin d’année et une année $year heureuse, en bonne santé et pleine de beaux événements.\n\nÀ l’année prochaine !\n\nL’équipe CLUK",
+            'es' => "Hola {name}:\n\nGracias por trabajar con CLUK este año: por los espectáculos, los alquileres y tu confianza.\n\nTodo el equipo te desea unas fiestas cálidas y tranquilas y un feliz $year, con salud y lleno de eventos bonitos.\n\n¡Hasta el año que viene!\n\nEl equipo CLUK",
+        ];
+
+        return Message::create([
+            'kind' => 'greeting', 'title' => 'Christmas and New Year '.$year, 'status' => 'draft',
+            'subject' => $subject, 'body' => $body, 'source_hash' => hash('sha256', $subject['en']."\n".$body['en']),
+            'created_by_id' => $by?->id, 'sent_count' => 0,
         ]);
     }
 }

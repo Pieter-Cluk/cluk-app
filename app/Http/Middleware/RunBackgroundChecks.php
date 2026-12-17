@@ -86,6 +86,7 @@ class RunBackgroundChecks
             // Bounced mails (undeliverable): read from the sending mailbox every 15 minutes.
             if (Cache::add('jobs:bounces:'.$now->format('Y-m-d-H').':'.intdiv($now->minute, 15), 1, 1000)) {
                 \App\Services\Mail\Bounces::scan();
+                \App\Services\Mail\MailProblems::notify(); // the account owners hear what to check
             }
             // requests@cluk.live: new mails become items in Sales › Incoming (every 5 minutes).
             if (Cache::add('jobs:requestsmail:'.$now->format('Y-m-d-H').':'.intdiv($now->minute, 5), 1, 400)) {

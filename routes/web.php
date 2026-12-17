@@ -214,6 +214,7 @@ Route::middleware('auth:web')->group(function () {
         Route::middleware('level:sales,2')->group(function () {
             Route::get('/new', [MessageController::class, 'create'])->name('messages.create');
             Route::post('/', [MessageController::class, 'store'])->name('messages.store');
+            Route::post('/greeting-draft', [MessageController::class, 'greetingDraft'])->name('messages.greeting_draft');
             Route::put('/{message}', [MessageController::class, 'update'])->whereNumber('message')->name('messages.update');
             Route::post('/{message}/translate', [MessageController::class, 'translate'])->whereNumber('message')->name('messages.translate');
             Route::post('/{message}/test', [MessageController::class, 'test'])->whereNumber('message')->middleware('throttle:10,1')->name('messages.test');

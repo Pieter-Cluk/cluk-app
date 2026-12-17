@@ -146,6 +146,35 @@
                     </section>
                 @endif
 
+                @if ($report)
+                    @php($c = $report['counts'])
+                    <section class="card stack-sm" id="delivery">
+                        <h2>{{ __('messages.report.title') }}</h2>
+                        <div class="st-pills">
+                            <span class="pill pill-ok">{{ __('messages.report.sent', ['n' => $c['sent']]) }}</span>
+                            @if ($c['queued'])<span class="pill pill-info">{{ __('messages.report.queued', ['n' => $c['queued']]) }}</span>@endif
+                            @if ($c['bounced'])<span class="pill pill-warn">{{ __('messages.report.bounced', ['n' => $c['bounced']]) }}</span>@endif
+                            @if ($c['failed'])<span class="pill pill-warn">{{ __('messages.report.failed', ['n' => $c['failed']]) }}</span>@endif
+                            @if ($c['blocked'])<span class="pill pill-off">{{ __('messages.report.blocked', ['n' => $c['blocked']]) }}</span>@endif
+                            @if ($c['skipped'])<span class="pill pill-off">{{ __('messages.report.skipped', ['n' => $c['skipped']]) }}</span>@endif
+                        </div>
+                        @if ($report['problems']->isNotEmpty())
+                            <p class="small">{{ __('messages.report.problems_hint') }}</p>
+                            <div class="table-wrap"><table class="table">
+                                <thead><tr><th>{{ __('messages.report.address') }}</th><th>{{ __('messages.report.what') }}</th><th>{{ __('messages.report.owner') }}</th></tr></thead>
+                                <tbody>@foreach ($report['problems'] as $p)<tr>
+                                    <td><b>{{ $p->email }}</b>@if ($p->who !== '')<br><small class="muted">{{ $p->who }}</small>@endif</td>
+                                    <td><small><b>{{ __('messages.report.status.'.$p->status) }}:</b> {{ __('mailproblems.causes.'.$p->cause) }}<br>{{ __('mailproblems.todo.'.$p->cause) }}</small>@if ($p->detail)<br><small class="muted" title="{{ $p->detail }}">{{ \Illuminate\Support\Str::limit($p->detail, 90) }}</small>@endif</td>
+                                    <td><small>{{ $p->owner }}</small></td>
+                                </tr>@endforeach</tbody>
+                            </table></div>
+                        @else
+                            <p class="small muted">{{ __('messages.report.no_problems') }}</p>
+                        @endif
+                        <small class="muted">{{ __('messages.report.how') }}</small>
+                    </section>
+                @endif
+
                 <section class="card stack-sm">
                     <h2>{{ __('messages.preview') }}</h2>
                     @foreach ($names as $l => $n)

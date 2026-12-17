@@ -58,6 +58,7 @@
                 <div class="bounce-row">
                     <div><b>{{ $mb->email }}</b>@if ($who) · <a href="#contact-{{ $who->id }}">{{ $who->name }}</a>@else · {{ __('companies.bounce.company_email') }}@endif
                         <br><small class="muted">{{ __('companies.bounce.when', ['date' => $mb->bounced_at?->timezone('Europe/Brussels')->format('d/m/Y H:i') ?? '—']) }}@if ($mb->subject) · “{{ \Illuminate\Support\Str::limit($mb->subject, 80) }}”@endif</small>
+                        <br><b>{{ __('mailproblems.causes.'.$mb->causeKey()) }}</b> {{ __('mailproblems.todo.'.$mb->causeKey()) }}
                         @if ($mb->detail)<br><small class="muted">{{ \Illuminate\Support\Str::limit($mb->detail, 220) }}</small>@endif
                     </div>
                     @if ($canEdit)<form method="post" action="{{ route('mail-blocks.clear', $mb) }}" onsubmit="return confirm(@js(__('companies.bounce.confirm', ['email' => $mb->email])))">@csrf<button class="btn" type="submit">{{ __('companies.bounce.unblock') }}</button></form>@endif

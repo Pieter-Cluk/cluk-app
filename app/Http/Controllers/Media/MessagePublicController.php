@@ -34,7 +34,18 @@ class MessagePublicController extends Controller
         if ($request->isMethod('post')) {
             $field = $list === 'newsletter' ? 'newsletter' : 'promo_opt_out';
             $value = $list !== 'newsletter';
-            foreach (array_filter([$send->contact, $send->member]) as $who) {
+            $people = array_filter([$send->contact, $send->member]);
+            if ($list === 'promo') {
+                // Promotions and greetings: everywhere this address is used (also a company's general address or a website login).
+                $email = mb_strtolower(trim($send->email));
+                $people = collect($people)
+                    ->merge(Contact::whereRaw('lower(email) = ?', [$email])->get())
+                    ->merge(\App\Models\Member::whereRaw('lower(email) = ?', [$email])->get())
+                    ->merge(\App\Models\Company::whereRaw('lower(email) = ?', [$email])->get())
+                    ->merge(\App\Models\Web\CustomerAccount::whereRaw('lower(email) = ?', [$email])->get())
+                    ->unique(fn ($w) => get_class($w).':'.$w->getKey())->all();
+            }
+            foreach ($people as $who) {
                 $who->forceFill([$field => $value] + ($field === 'newsletter' && $who instanceof Contact ? ['newsletter_changed_at' => now()] : []))->save();
                 AuditLog::record('messages.unsubscribed', $who, ['list' => $list, 'email' => $send->email]);
             }

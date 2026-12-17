@@ -56,25 +56,33 @@ class Bounces
         Cache::forever('email_blocks.stamp', (int) Cache::get('email_blocks.stamp', 0) + 1);
     }
 
-    /** Block an address after a bounce (once; a later bounce only updates the reason). */
-    public static function block(string $email, ?string $detail = null, ?string $subject = null, ?Carbon $at = null): ?EmailBlock
+    /**
+     * Block an address after a bounce, or after the mail server refused it while sending (reason invalid). Once; a
+     * later bounce only updates the details. The account owner hears about it (MailProblems::notify).
+     */
+    public static function block(string $email, ?string $detail = null, ?string $subject = null, ?Carbon $at = null, string $reason = 'bounce'): ?EmailBlock
     {
         $email = self::norm($email);
-        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || in_array(substr(strrchr($email, '@'), 1), self::OWN, true)) {
+        $domain = str_contains($email, '@') ? substr(strrchr($email, '@'), 1) : '';
+        // An address that is not even valid can still be blocked after the mail server refused it (reason invalid).
+        if ($email === '' || (! filter_var($email, FILTER_VALIDATE_EMAIL) && $reason !== 'invalid') || in_array($domain, self::OWN, true)) {
             return null;
         }
         $b = EmailBlock::active()->where('email', $email)->first();
         if ($b) {
-            $b->update(['detail' => $detail ?? $b->detail, 'subject' => $subject ?? $b->subject, 'bounced_at' => $at ?? now()]);
+            $b->update(['detail' => $detail ?? $b->detail, 'subject' => $subject ?? $b->subject, 'bounced_at' => $at ?? now(),
+                'cause' => $detail !== null ? MailProblems::cause($detail, $reason) : $b->cause]);
 
             return $b;
         }
         // Who sent the mail that bounced gets the task when the customer has no account owner.
-        $notify = MessageSend::where('email', $email)->latest('id')->first()?->message?->sent_by_id;
-        $b = EmailBlock::create(['email' => $email, 'reason' => 'bounce', 'detail' => $detail !== null ? mb_substr($detail, 0, 1000) : null,
-            'subject' => $subject !== null ? mb_substr($subject, 0, 255) : null, 'bounced_at' => $at ?? now(), 'notify_user_id' => $notify]);
+        $send = MessageSend::where('email', $email)->latest('id')->first();
+        $b = EmailBlock::create(['email' => $email, 'reason' => $reason, 'cause' => MailProblems::cause($detail, $reason),
+            'detail' => $detail !== null ? mb_substr($detail, 0, 1000) : null,
+            'subject' => $subject !== null ? mb_substr($subject, 0, 255) : null, 'bounced_at' => $at ?? now(),
+            'notify_user_id' => $send?->message?->sent_by_id, 'message_id' => $send?->message_id]);
         MessageSend::where('email', $email)->where('status', 'queued')->update(['status' => 'blocked']);
-        AuditLog::record('mail.bounced', $b, ['email' => $email, 'subject' => $b->subject]);
+        AuditLog::record('mail.bounced', $b, ['email' => $email, 'subject' => $b->subject, 'cause' => $b->cause]);
         self::flush();
 
         return $b;
@@ -233,6 +241,7 @@ class Bounces
             Cache::put('bounces.status', 'ok', 86400);
             if ($n) {
                 CommercialTasks::refresh();
+                MailProblems::notify();
             }
 
             return $n;

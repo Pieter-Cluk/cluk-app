@@ -257,7 +257,7 @@ class CommercialTasks
         $add = function (EmailBlock $b, ?Company $co, ?Contact $c) use (&$out, $admin) {
             $out[] = ['key' => 'mail:'.$b->id.':'.($co ? 'co'.$co->id : 'c'.$c?->id), 'kind' => 'mail', 'company_id' => $co?->id, 'contact_id' => $c?->id, 'quote_id' => null,
                 'owner_id' => $co?->account_owner_id ?? $b->notify_user_id ?? $admin, 'level' => 'red',
-                'data' => ['email' => $b->email, 'detail' => $b->detail, 'subject' => $b->subject, 'at' => $b->bounced_at?->toIso8601String(),
+                'data' => ['email' => $b->email, 'cause' => $b->causeKey(), 'detail' => $b->detail, 'subject' => $b->subject, 'at' => $b->bounced_at?->toIso8601String(),
                     'url' => $co ? route('companies.show', $co).($c ? '#contact-'.$c->id : '') : null]];
         };
         foreach (Contact::with('companies')->whereIn(DB::raw('lower(email)'), $emails)->get() as $c) {

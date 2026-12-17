@@ -6,7 +6,7 @@
             <h1>{{ __('nav.items.messages') }}</h1>
             <p class="muted">{{ __('messages.intro') }}</p>
         </div>
-        @if ($canEdit)<a class="primary" href="{{ route('messages.create', ['kind' => $kind]) }}">+ {{ __('messages.new.'.$kind) }}</a>@endif
+        @if ($canEdit)<div class="inline-form">@if ($kind === 'greeting')<form method="post" action="{{ route('messages.greeting_draft') }}">@csrf<button class="btn" type="submit">🎄 {{ __('messages.greeting.draft') }}</button></form>@endif<a class="primary" href="{{ route('messages.create', ['kind' => $kind]) }}">+ {{ __('messages.new.'.$kind) }}</a></div>@endif
     </div>
     @include('partials.flash')
     <nav class="tabs">
