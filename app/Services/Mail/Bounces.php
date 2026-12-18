@@ -209,11 +209,14 @@ class Bounces
             $token = self::token();
             $url = 'https://graph.microsoft.com/v1.0/users/'.rawurlencode($box).'/mailFolders/inbox/messages';
             $query = ['$filter' => 'receivedDateTime ge '.$since->copy()->utc()->format('Y-m-d\TH:i:s\Z'), '$orderby' => 'receivedDateTime asc',
-                '$top' => 50, '$select' => 'id,subject,from,receivedDateTime'];
+                '$top' => 100, '$select' => 'id,subject,from,receivedDateTime'];
             $n = 0;
             $last = $since;
-            for ($page = 0; $page < 6 && $url; $page++) {
-                $r = Http::withToken($token)->timeout(20)->get($url, $page === 0 ? $query : []);
+            $first = $url;
+            $page0 = false;
+            for ($page = 0; $page < 10 && $url; $page++) {
+                $r = Http::withToken($token)->timeout(20)->get($url, ($page === 0 || $page0) ? $query : []);
+                $page0 = false;
                 if (in_array($r->status(), [401, 403], true)) {
                     Cache::put('bounces.no_access', true, 3600);
                     Cache::put('bounces.status', 'no_access', 86400);
@@ -235,7 +238,13 @@ class Bounces
                         ->get('https://graph.microsoft.com/v1.0/users/'.rawurlencode($box).'/messages/'.rawurlencode($m['id']), ['$select' => 'subject,body']);
                     $n += self::handle((string) ($m['subject'] ?? ''), $from, (string) $full->json('body.content', ''), $last);
                 }
-                $url = $r->json('@odata.nextLink');
+                Cache::forever('bounces.since', $last->toIso8601String()); // progress kept, also if the run is cut off
+                // Microsoft gives no next page for a filtered, sorted list: ask again from the last mail read.
+                $url = $r->json('@odata.nextLink') ?: (count($r->json('value', [])) >= 100 ? $first : null);
+                if ($url === $first) {
+                    $query['$filter'] = 'receivedDateTime ge '.$last->copy()->utc()->format('Y-m-d\\TH:i:s\\Z');
+                    $page0 = true;
+                }
             }
             Cache::forever('bounces.since', $last->copy()->addSecond()->toIso8601String());
             Cache::put('bounces.status', 'ok', 86400);
