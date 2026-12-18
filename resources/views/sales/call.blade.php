@@ -30,6 +30,21 @@
 
     <form method="post" action="{{ route('salestasks.call.save', $task) }}" class="stack-sm mt" id="callsheet">
         @csrf
+        @if ($co)
+            <section class="card stack-sm">
+                <h2>{{ __('callsheet.outcome.title') }}</h2>
+                <div class="inline-form">
+                    <label class="check"><input type="radio" name="outcome" value="reached" @checked(old('outcome', 'reached') === 'reached') data-outcome><span>{{ __('callsheet.outcome.reached') }}</span></label>
+                    <label class="check"><input type="radio" name="outcome" value="closed" @checked(old('outcome') === 'closed') data-outcome><span>{{ __('callsheet.outcome.closed', ['company' => $co->name]) }}</span></label>
+                </div>
+                <div class="stack-sm" data-outcome-when="closed" hidden>
+                    <p class="small">{{ __('callsheet.closed.hint', ['company' => $co->name]) }}</p>
+                    <label class="field"><span>{{ __('callsheet.closed.how') }}</span><textarea name="closed_note" rows="2" maxlength="2000" placeholder="{{ __('callsheet.closed.placeholder') }}">{{ old('closed_note') }}</textarea></label>
+                    <div class="form-actions"><button class="primary" type="submit">{{ __('callsheet.closed.save', ['company' => $co->name]) }}</button></div>
+                </div>
+            </section>
+        @endif
+        <div class="stack-sm" data-outcome-when="reached">
         <section class="card stack-sm">
             <h2>1 · {{ __('callsheet.steps.intro') }}</h2>
             <blockquote class="cs-say">{{ $say('intro', ['me' => $me, 'email' => $email]) }}@if ($m = $mine('intro', ['me' => $me, 'email' => $email]))<small class="muted">{{ $m }}</small>@endif</blockquote>
@@ -103,6 +118,7 @@
             </div>
             <small class="muted">{{ __('callsheet.save_hint') }}</small>
         </section>
+        </div>
     </form>
     <form method="post" action="{{ route('salestasks.snooze', $task) }}" id="noanswer" hidden>@csrf<input type="hidden" name="days" value="1"></form>
 
@@ -119,6 +135,15 @@
             };
             f.querySelectorAll('[data-still]').forEach(r => r.addEventListener('change', show));
             show();
+            const outcome = () => {
+                const v = (f.querySelector('[data-outcome]:checked') || {}).value || 'reached';
+                f.querySelectorAll('[data-outcome-when]').forEach(el => {
+                    el.hidden = el.dataset.outcomeWhen !== v;
+                    el.querySelectorAll('input, select, textarea, button').forEach(x => { x.disabled = el.hidden; });
+                });
+            };
+            f.querySelectorAll('[data-outcome]').forEach(r => r.addEventListener('change', outcome));
+            outcome();
         })();
     </script>
 </x-layouts.app>

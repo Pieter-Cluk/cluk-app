@@ -51,4 +51,17 @@ return [
         'cause_too_big' => 'Nuestro correo era demasiado grande para su servidor. ¿Hay un límite de tamaño que debamos tener en cuenta?',
         'thanks' => 'Gracias, lo he actualizado todo. ¡Que tenga un buen día!',
     ],
+    'outcome' => [
+        'title' => '¿Cómo fue la llamada?',
+        'reached' => 'He hablado con ellos',
+        'closed' => ':company ha cerrado definitivamente',
+    ],
+    'closed' => [
+        'hint' => ':company se archiva: ya no se crean tareas ni se envían correos ni felicitaciones a la empresa ni a sus contactos. El historial se conserva y puedes restaurarla en la ficha.',
+        'how' => '¿Qué sabes? (opcional)',
+        'placeholder' => 'P. ej. en quiebra desde octubre, actividad asumida por …, según el administrador concursal',
+        'save' => 'Archivar :company',
+        'note' => 'Empresa cerrada definitivamente.',
+        'flash' => ':name se ha archivado como cerrada. ¡Gracias!',
+    ],
 ];

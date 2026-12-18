@@ -260,14 +260,15 @@ class CommercialTasks
                 'data' => ['email' => $b->email, 'cause' => $b->causeKey(), 'detail' => $b->detail, 'subject' => $b->subject, 'at' => $b->bounced_at?->toIso8601String(),
                     'url' => $co ? route('companies.show', $co).($c ? '#contact-'.$c->id : '') : null]];
         };
-        foreach (Contact::with('companies')->whereIn(DB::raw('lower(email)'), $emails)->get() as $c) {
+        // Companies that closed (archived) get no tasks: nobody to call there.
+        foreach (Contact::with(['companies' => fn ($q) => $q->whereNull('archived_at')])->whereIn(DB::raw('lower(email)'), $emails)->notOnlyAtClosed()->get() as $c) {
             $b = $blocks[mb_strtolower(trim($c->email))] ?? null;
             if (! $b) {
                 continue;
             }
             $c->companies->isEmpty() ? $add($b, null, $c) : $c->companies->each(fn ($co) => $add($b, $co, $c));
         }
-        foreach (Company::whereIn(DB::raw('lower(email)'), $emails)->get() as $co) {
+        foreach (Company::active()->whereIn(DB::raw('lower(email)'), $emails)->get() as $co) {
             if ($b = $blocks[mb_strtolower(trim($co->email))] ?? null) {
                 $add($b, $co, null);
             }

@@ -94,4 +94,21 @@ class CallSheetTest extends TestCase
         $this->assertSame(0, EmailBlock::active()->count());
         $this->assertFalse(SalesTask::open()->where('kind', 'mail')->exists());
     }
+
+    public function test_a_company_that_closed_is_archived_and_left_alone(): void
+    {
+        $t = $this->task();
+        $this->actingAs($this->owner)->get(route('salestasks.call', $t))->assertOk()->assertSee('Demo Events BV has closed for good');
+        $this->actingAs($this->owner)->post(route('salestasks.call.save', $t), ['outcome' => 'closed', 'closed_note' => 'Bankrupt since October'])
+            ->assertRedirect(route('salestasks.index', ['kind' => 'mail']));
+        $co = $this->co->fresh();
+        $this->assertNotNull($co->archived_at);
+        $this->assertStringContainsString('Company closed for good. Bankrupt since October', $co->notes);
+        $this->assertFalse(SalesTask::open()->where('kind', 'mail')->exists(), 'no task for a closed company');
+        $this->assertTrue(AuditLog::where('action', 'crm.company_archived')->exists());
+
+        // Its contacts get no greetings or promotions any more.
+        $this->assertArrayNotHasKey('jo@demo-events.example', \App\Services\Media\Messages::everyone());
+        $this->assertArrayNotHasKey('info@demo-events.example', \App\Services\Media\Messages::everyone());
+    }
 }

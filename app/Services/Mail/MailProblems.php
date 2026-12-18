@@ -90,8 +90,8 @@ class MailProblems
         $e = mb_strtolower(trim($email));
 
         return [
-            'companies' => Company::whereRaw('lower(email) = ?', [$e])->get(),
-            'contacts' => Contact::with('companies')->whereRaw('lower(email) = ?', [$e])->get(),
+            'companies' => Company::active()->whereRaw('lower(email) = ?', [$e])->get(),
+            'contacts' => Contact::with(['companies' => fn ($q) => $q->whereNull('archived_at')])->whereRaw('lower(email) = ?', [$e])->notOnlyAtClosed()->get(),
             'members' => Member::whereRaw('lower(email) = ?', [$e])->get(),
         ];
     }

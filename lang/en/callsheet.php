@@ -51,4 +51,17 @@ return [
         'cause_too_big' => 'Our mail was too large for your server. Is there a size limit we should keep in mind?',
         'thanks' => 'Thank you, I have updated everything. Have a nice day!',
     ],
+    'outcome' => [
+        'title' => 'How did the call go?',
+        'reached' => 'I reached them',
+        'closed' => ':company has closed for good',
+    ],
+    'closed' => [
+        'hint' => ':company is archived: no more tasks, mailings or greetings go to it or its contacts. Its history stays, and you can restore it on the card.',
+        'how' => 'What do you know? (optional)',
+        'placeholder' => 'E.g. bankrupt since October, activities taken over by …, heard from the curator',
+        'save' => 'Archive :company',
+        'note' => 'Company closed for good.',
+        'flash' => ':name is archived as closed. Thank you!',
+    ],
 ];

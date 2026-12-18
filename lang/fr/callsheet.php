@@ -51,4 +51,17 @@ return [
         'cause_too_big' => 'Notre mail était trop lourd pour votre serveur. Y a-t-il une limite de taille à respecter ?',
         'thanks' => 'Merci, j’ai tout mis à jour. Bonne journée !',
     ],
+    'outcome' => [
+        'title' => 'Comment s’est passé l’appel ?',
+        'reached' => 'Je les ai joints',
+        'closed' => ':company a définitivement fermé',
+    ],
+    'closed' => [
+        'hint' => ':company est archivée : plus aucune tâche, mailing ni vœux ne partent vers elle ou ses contacts. L’historique reste et vous pouvez la restaurer sur la fiche.',
+        'how' => 'Que savez-vous ? (facultatif)',
+        'placeholder' => 'P. ex. en faillite depuis octobre, activités reprises par …, appris du curateur',
+        'save' => 'Archiver :company',
+        'note' => 'Société définitivement fermée.',
+        'flash' => ':name est archivée comme fermée. Merci !',
+    ],
 ];
