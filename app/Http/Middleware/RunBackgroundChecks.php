@@ -87,6 +87,10 @@ class RunBackgroundChecks
             if (Cache::add('jobs:descriptions:'.$now->format('Y-m-d-H-i'), 1, 120)) {
                 \App\Services\Equipment\Descriptions::run();
             }
+            // DMARC reports (who sends mail as cluk.live, and does it pass): read every hour.
+            if (Cache::add('jobs:dmarc:'.$now->format('Y-m-d-H'), 1, 4000)) {
+                \App\Services\Mail\DmarcReports::scan();
+            }
             // Bounced mails (undeliverable): read from the sending mailbox every 15 minutes.
             if (Cache::add('jobs:bounces:'.$now->format('Y-m-d-H').':'.intdiv($now->minute, 15), 1, 1000)) {
                 \App\Services\Mail\Bounces::scan();

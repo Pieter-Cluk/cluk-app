@@ -296,6 +296,7 @@ Route::middleware('auth:web')->group(function () {
     });
     Route::get('/management', ManagementController::class)->middleware('nav:management')->name('management');
     Route::get('/management/website', WebStatsController::class)->middleware('nav:management')->name('management.website');
+    Route::get('/management/mail', \App\Http\Controllers\MailHealthController::class)->middleware('nav:management')->name('management.mail');
     Route::middleware('nav:reports')->prefix('reports')->group(function () {
         Route::get('/', [\App\Http\Controllers\ReportController::class, 'index'])->name('reports.index');
         Route::get('/{report}', [\App\Http\Controllers\ReportController::class, 'show'])->where('report', 'business|sales|operations|media')->name('reports.show');

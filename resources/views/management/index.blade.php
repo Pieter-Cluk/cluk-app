@@ -10,6 +10,7 @@
             <h1>{{ __('management.title') }}</h1>
             <p class="muted">{{ __('management.period_text', ['from' => $from->format('d/m/Y'), 'to' => $to->format('d/m/Y'), 'lyfrom' => $lyFrom->format('d/m/Y'), 'lyto' => $lyTo->format('d/m/Y')]) }}</p>
         </div>
+        <a class="btn" href="{{ route('management.mail') }}">✉ {{ __('dmarc.title') }}</a>
         <nav class="chips">@foreach (\App\Http\Controllers\ManagementController::PERIODS as $p)<a @class(['chip', 'chip-on' => $period === $p]) href="{{ $url(['p' => $p]) }}">{{ __('management.periods.'.$p) }}</a>@endforeach</nav>
     </div>
 

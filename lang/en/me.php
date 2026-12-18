@@ -46,6 +46,7 @@ return [
             'web_request' => 'A customer sends a request on the website',
             'web_chat' => 'A website visitor needs a person in a Clukie chat',
             'mail_bounce' => 'A mail to one of my customers could not be delivered (with what to check)',
+            'mail_health' => 'Mail sent as cluk.live fails the checks (DMARC, admins)',
         ],
         'daily' => 'Daily summary',
         'daily_hint' => 'One email on working days with your open tasks. No tasks, no email.',
