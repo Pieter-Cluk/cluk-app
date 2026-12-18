@@ -46,6 +46,7 @@ return [
             'web_request' => 'Un client envoie une demande via le site',
             'web_chat' => 'Un visiteur du site demande une personne dans un chat Clukie',
             'mail_bounce' => 'Un mail à un de mes clients n’a pas pu être remis (avec ce que je dois vérifier)',
+            'mail_health' => 'Des mails au nom de cluk.live échouent aux contrôles (DMARC, admins)',
         ],
         'daily' => 'Résumé quotidien',
         'daily_hint' => 'Un e-mail les jours ouvrables avec vos tâches ouvertes. Pas de tâches, pas d’e-mail.',

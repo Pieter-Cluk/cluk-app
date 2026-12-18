@@ -17,6 +17,8 @@ return [
     'mail_copy' => env('MAIL_COPY_TO', 'info@cluk.live'),
     // Shared mailbox for requests: every mail there (sent or forwarded) becomes an item in Sales › Incoming.
     'requests_mailbox' => env('REQUESTS_MAILBOX', 'requests@cluk.live'),
+    // DMARC reports (rua) are read from this mailbox; empty = the sending mailbox (noreply@).
+    'dmarc_mailbox' => env('DMARC_MAILBOX'),
 
     // Backups (database + uploaded files): a folder outside the website.
     'backup_path' => env('BACKUP_PATH', storage_path('backups')),

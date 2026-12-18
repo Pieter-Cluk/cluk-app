@@ -46,6 +46,7 @@ return [
             'web_request' => 'Een klant stuurt een aanvraag via de website',
             'web_chat' => 'Een websitebezoeker wil een persoon in een Clukie-chat',
             'mail_bounce' => 'Een mail aan een van mijn klanten kon niet afgeleverd worden (met wat ik moet nakijken)',
+            'mail_health' => 'Mail als cluk.live komt niet door de controle (DMARC, admins)',
         ],
         'daily' => 'Dagelijkse samenvatting',
         'daily_hint' => 'Eén e-mail op werkdagen met je open taken. Geen taken, geen e-mail.',
