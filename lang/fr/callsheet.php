@@ -71,4 +71,13 @@ return [
         'several' => ':n contacts utilisent :email : choisissez-les un par un et enregistrez à chaque fois.',
         'card' => 'ouvrir la fiche',
     ],
+    'resend' => [
+        'mailing' => 'Renvoyer « :subject » à l’adresse corrigée',
+        'mailing_hint' => 'Part une fois, dans la langue du client, dès que vous enregistrez.',
+        'done' => 'Le mail a été renvoyé à :email.',
+        'not_sent' => 'Le mail n’a pas été renvoyé : il n’y a pas encore de nouvelle adresse valable.',
+        'document' => 'Le mail revenu : :what du :date.',
+        'document_hint' => 'Vérifiez s’il est toujours correct, puis renvoyez-le depuis là.',
+        'open' => 'ouvrir',
+    ],
 ];

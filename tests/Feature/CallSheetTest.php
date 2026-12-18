@@ -130,4 +130,26 @@ class CallSheetTest extends TestCase
         $this->assertSame('hello@demo-events.example', $this->co->fresh()->email);
         $this->assertFalse(SalesTask::open()->where('kind', 'mail')->exists());
     }
+
+    public function test_the_mailing_that_bounced_is_sent_again_to_the_new_address(): void
+    {
+        $m = \App\Models\Media\Message::create(['kind' => 'greeting', 'title' => 'Christmas', 'status' => 'sent', 'subject' => ['en' => 'Merry Christmas', 'nl' => 'Vrolijk kerstfeest'],
+            'body' => ['en' => 'Hi', 'nl' => 'Hallo'], 'sent_count' => 1]);
+        \App\Models\Media\MessageSend::create(['message_id' => $m->id, 'email' => 'jo@demo-events.example', 'contact_id' => $this->jo->id, 'locale' => 'nl', 'status' => 'sent', 'sent_at' => now()->subHour()]);
+        $t = $this->task();
+        $this->actingAs($this->owner)->get(route('salestasks.call', $t))->assertOk()->assertSee('Send “Vrolijk kerstfeest” again to the corrected address', false);
+        $this->actingAs($this->owner)->post(route('salestasks.call.save', $t), ['contact' => $this->jo->id, 'still' => 'yes', 'email' => 'jo.peeters@demo-events.example', 'resend' => '1'])
+            ->assertSessionHas('status', fn ($s) => str_contains($s, 'sent again to jo.peeters@demo-events.example'));
+        $send = $m->sends()->where('email', 'jo.peeters@demo-events.example')->firstOrFail();
+        $this->assertSame(['sent', 'nl', $this->jo->id], [$send->status, $send->locale, $send->contact_id]);
+        Notification::assertSentOnDemand(\App\Notifications\MessageMail::class, fn ($n, $c, $to) => $to->routes['mail'] === 'jo.peeters@demo-events.example');
+    }
+
+    public function test_a_quote_that_bounced_is_shown_to_check_and_send_by_hand(): void
+    {
+        AuditLog::record('quote.sent', $this->co, ['to' => 'jo@demo-events.example', 'total' => '€ 1.200,00']);
+        $t = $this->task();
+        $this->actingAs($this->owner)->get(route('salestasks.call', $t))->assertOk()
+            ->assertSee('The mail that came back:')->assertSee('Check if it is still correct, then send it again from there.')->assertDontSee('again to the corrected address');
+    }
 }

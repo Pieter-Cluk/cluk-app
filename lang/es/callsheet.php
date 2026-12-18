@@ -71,4 +71,13 @@ return [
         'several' => ':n contactos usan :email: elígelos uno a uno y guarda cada vez.',
         'card' => 'abrir ficha',
     ],
+    'resend' => [
+        'mailing' => 'Volver a enviar «:subject» a la dirección corregida',
+        'mailing_hint' => 'Sale una vez, en el idioma del cliente, en cuanto guardes.',
+        'done' => 'El correo se ha vuelto a enviar a :email.',
+        'not_sent' => 'El correo no se ha vuelto a enviar: todavía no hay una dirección nueva que funcione.',
+        'document' => 'El correo devuelto: :what del :date.',
+        'document_hint' => 'Comprueba si sigue siendo correcto y vuelve a enviarlo desde allí.',
+        'open' => 'abrir',
+    ],
 ];

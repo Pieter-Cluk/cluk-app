@@ -34,7 +34,10 @@
         <div class="form-grid">
             @if ($c)<div><small class="muted">{{ __('callsheet.contact') }}</small><br><b>{{ $cname }}</b>@if ($co) <a class="small" href="{{ route('companies.contacts.edit', [$co, $c]) }}" target="_blank" rel="noopener">{{ __('callsheet.pick.card') }} ↗</a>@endif @if ($pivot?->job_title) <span class="muted">· {{ $pivot->job_title }}</span>@endif<br>{!! collect([$tel($c->mobile), $tel($c->phone)])->filter()->implode(' · ') ?: '<span class="muted">'.e(__('callsheet.no_phone')).'</span>' !!}</div>@endif
             @if ($co)<div><small class="muted">{{ __('callsheet.company') }}</small><br><b>{{ $co->name }}</b> <a class="small" href="{{ route('companies.show', $co) }}" target="_blank" rel="noopener">{{ __('callsheet.pick.card') }} ↗</a><br>{!! $tel($co->phone) ?? '<span class="muted">'.e(__('callsheet.no_phone')).'</span>' !!}@if ($co->website) · <a href="{{ str_starts_with($co->website, 'http') ? $co->website : 'https://'.$co->website }}" target="_blank" rel="noopener">{{ $co->website }}</a>@endif</div>@endif
-            <div><small class="muted">{{ __('callsheet.problem') }}</small><br><b>{{ $email }}</b><br>{{ __('mailproblems.causes.'.$cause) }}@if (! empty($task->data['subject']))<br><small class="muted">“{{ \Illuminate\Support\Str::limit($task->data['subject'], 70) }}”</small>@endif</div>
+            <div><small class="muted">{{ __('callsheet.problem') }}</small><br><b>{{ $email }}</b><br>{{ __('mailproblems.causes.'.$cause) }}
+                @if (($bounced['kind'] ?? null) === 'document')<br><small>{{ __('callsheet.resend.document', ['what' => $bounced['label'], 'date' => $bounced['at']?->timezone('Europe/Brussels')->format('d/m/Y')]) }} @if ($bounced['url'])<a href="{{ $bounced['url'] }}" target="_blank" rel="noopener">{{ __('callsheet.resend.open') }} ↗</a>@endif</small>
+                @elseif ($bounced['subject'] ?? null)<br><small class="muted">“{{ \Illuminate\Support\Str::limit($bounced['subject'], 70) }}”@if ($bounced['at'] ?? null) · {{ $bounced['at']->timezone('Europe/Brussels')->format('d/m/Y') }}@endif</small>
+                @endif</div>
         </div>
         @if ($others->isNotEmpty())<small class="muted">{{ __('callsheet.others') }}: @foreach ($others as $o){{ $o->name }}@if ($o->mobile || $o->phone) ({!! $tel($o->mobile ?: $o->phone) !!})@endif{{ $loop->last ? '' : ', ' }}@endforeach</small>@endif
         <small class="muted">{{ __('callsheet.language', ['lang' => config('cluk.locales')[$lang] ?? $lang]) }}</small>
@@ -123,6 +126,12 @@
         <section class="card stack-sm">
             <h2>{{ __('callsheet.steps.end') }}</h2>
             <blockquote class="cs-say">{{ $say('thanks') }}@if ($m = $mine('thanks'))<small class="muted">{{ $m }}</small>@endif</blockquote>
+            @if (($bounced['kind'] ?? null) === 'mailing')
+                <label class="check"><input type="checkbox" name="resend" value="1" @checked(old('resend', true))><span>{{ __('callsheet.resend.mailing', ['subject' => \Illuminate\Support\Str::limit((string) $bounced['subject'], 70)]) }}</span></label>
+                <small class="muted">{{ __('callsheet.resend.mailing_hint') }}</small>
+            @elseif (($bounced['kind'] ?? null) === 'document')
+                <p class="small"><b>{{ __('callsheet.resend.document', ['what' => $bounced['label'], 'date' => $bounced['at']?->timezone('Europe/Brussels')->format('d/m/Y')]) }}</b> {{ __('callsheet.resend.document_hint') }} @if ($bounced['url'])<a href="{{ $bounced['url'] }}" target="_blank" rel="noopener">{{ __('callsheet.resend.open') }} ↗</a>@endif</p>
+            @endif
             <label class="field"><span>{{ __('callsheet.notes') }}</span><textarea name="notes" rows="3" maxlength="2000" placeholder="{{ __('callsheet.notes_placeholder') }}">{{ old('notes') }}</textarea></label>
             <div class="form-actions">
                 <button class="primary" type="submit">✓ {{ __('callsheet.save') }}</button>

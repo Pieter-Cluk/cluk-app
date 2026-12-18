@@ -71,4 +71,13 @@ return [
         'several' => ':n contacts use :email: pick each one in turn and save.',
         'card' => 'open card',
     ],
+    'resend' => [
+        'mailing' => 'Send “:subject” again to the corrected address',
+        'mailing_hint' => 'Goes out once, in the customer’s language, as soon as you save.',
+        'done' => 'The mail was sent again to :email.',
+        'not_sent' => 'The mail was not sent again: there is no new, working address yet.',
+        'document' => 'The mail that came back: :what of :date.',
+        'document_hint' => 'Check if it is still correct, then send it again from there.',
+        'open' => 'open',
+    ],
 ];
