@@ -51,4 +51,17 @@ return [
         'cause_too_big' => 'Onze mail was te groot voor uw server. Is er een limiet waar we rekening mee moeten houden?',
         'thanks' => 'Bedankt, ik heb alles aangepast. Nog een fijne dag!',
     ],
+    'outcome' => [
+        'title' => 'Hoe verliep het gesprek?',
+        'reached' => 'Ik heb ze bereikt',
+        'closed' => ':company is definitief gesloten',
+    ],
+    'closed' => [
+        'hint' => ':company wordt gearchiveerd: er gaan geen taken, mailings of wensen meer naar het bedrijf of zijn contactpersonen. De historiek blijft, en je kunt het terugzetten op de fiche.',
+        'how' => 'Wat weet je? (optioneel)',
+        'placeholder' => 'Bv. failliet sinds oktober, activiteiten overgenomen door …, gehoord van de curator',
+        'save' => ':company archiveren',
+        'note' => 'Bedrijf definitief gesloten.',
+        'flash' => ':name is gearchiveerd als gesloten. Bedankt!',
+    ],
 ];

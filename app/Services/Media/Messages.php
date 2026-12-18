@@ -76,7 +76,7 @@ class Messages
             return self::everyone();
         }
         $list = [];
-        $contacts = Contact::with('companies:id,language')->whereNotNull('email')
+        $contacts = Contact::with('companies:id,language')->whereNotNull('email')->notOnlyAtClosed()
             ->when($m->kind === 'newsletter', fn ($q) => $q->where('newsletter', true), fn ($q) => $q->where('promo_opt_out', false))->get();
         foreach ($contacts as $c) {
             $email = mb_strtolower(trim($c->email));
@@ -119,7 +119,7 @@ class Messages
                 $list[$email][$k] ??= $v;
             }
         };
-        foreach (Contact::with('companies:id,language')->whereNotNull('email')->where('email', '!=', '')->orderBy('id')->get() as $c) {
+        foreach (Contact::with('companies:id,language')->whereNotNull('email')->where('email', '!=', '')->notOnlyAtClosed()->orderBy('id')->get() as $c) {
             $put($c->email, ['contact_id' => $c->id], $c->language ?: $c->companies->first()?->language, (bool) $c->promo_opt_out);
         }
         foreach (Member::whereNotNull('email')->where('status', Member::ACTIVE)->orderBy('id')->get() as $mb) {
@@ -153,7 +153,7 @@ class Messages
         $registered = array_flip(DB::table('customer_accounts')->pluck('email')->map(fn ($e) => mb_strtolower(trim((string) $e)))->all());
         $blocked = Bounces::blocked();
         $list = [];
-        $customer = fn ($q) => $q->where('is_customer', true)->whereNotNull('vat_number')->where('vat_number', '!=', '');
+        $customer = fn ($q) => $q->where('is_customer', true)->whereNull('archived_at')->whereNotNull('vat_number')->where('vat_number', '!=', '');
         $contacts = Contact::with(['companies' => fn ($q) => $customer($q)->select('companies.id', 'country', 'language')])
             ->whereNotNull('email')->where('email', '!=', '')->where('promo_opt_out', false)
             ->whereHas('companies', $customer)->orderBy('id')->get();

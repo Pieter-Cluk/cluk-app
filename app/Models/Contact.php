@@ -44,6 +44,12 @@ class Contact extends Model
         return ['newsletter' => 'boolean', 'newsletter_changed_at' => 'datetime', 'birth_date' => 'date', 'birthday_card' => 'boolean', 'birthday_sent_year' => 'integer', 'promo_opt_out' => 'boolean'];
     }
 
+    /** Not only linked to companies that closed (archived): someone without a company, or at one that is still active. */
+    public function scopeNotOnlyAtClosed(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        return $q->where(fn ($w) => $w->whereDoesntHave('companies')->orWhereHas('companies', fn ($c) => $c->whereNull('archived_at')));
+    }
+
     public function companies(): BelongsToMany
     {
         return $this->belongsToMany(Company::class)->using(CompanyContact::class)->withPivot(['id', 'job_title', 'is_main', 'is_billing']);

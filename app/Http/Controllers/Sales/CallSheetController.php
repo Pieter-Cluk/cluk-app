@@ -58,6 +58,9 @@ class CallSheetController extends Controller
                 $request->merge([$f => mb_strtolower(trim((string) $request->input($f)))]);
             }
         }
+        if ($request->input('outcome') === 'closed' && $co) {
+            return $this->closed($request, $task, $co);
+        }
         $locales = array_keys(config('cluk.locales'));
         $data = $request->validate([
             'still' => ['nullable', 'in:yes,no,unknown'],
@@ -148,5 +151,24 @@ class CallSheetController extends Controller
 
         return redirect()->route('salestasks.index', ['kind' => 'mail'])
             ->with('status', $changes ? __('callsheet.flash.saved', ['n' => count($changes)]) : __('callsheet.flash.nothing'));
+    }
+
+    /**
+     * The company has closed for good: archived (no more tasks, mailings or greetings; it can be restored on the
+     * card), with a dated note of what was learned.
+     */
+    private function closed(Request $request, SalesTask $task, Company $co): RedirectResponse
+    {
+        $note = trim((string) $request->validate(['closed_note' => ['nullable', 'string', 'max:2000']])['closed_note'] ?? '');
+        $line = now()->timezone('Europe/Brussels')->format('d/m/Y').' · '.__('callsheet.note_prefix', ['name' => $request->user()->name]).': '
+            .__('callsheet.closed.note').($note !== '' ? ' '.$note : '');
+        $co->forceFill(['archived_at' => now(), 'notes' => mb_substr($line.($co->notes ? "\n".$co->notes : ''), 0, 5000)])->save();
+        AuditLog::record('crm.company_archived', $co, ['name' => $co->name, 'reason' => 'closed', 'via' => 'call sheet', 'email' => $task->data['email'] ?? null, 'note' => $note], $request->user());
+        CommercialTasks::refresh();
+        if (($t = SalesTask::find($task->id)) && in_array($t->status, ['open', 'snoozed'], true)) {
+            $t->update(['status' => 'done', 'handled_by_id' => $request->user()->id, 'handled_at' => now()]);
+        }
+
+        return redirect()->route('salestasks.index', ['kind' => 'mail'])->with('status', __('callsheet.closed.flash', ['name' => $co->name]));
     }
 }
