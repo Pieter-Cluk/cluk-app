@@ -64,4 +64,11 @@ return [
         'note' => 'Société définitivement fermée.',
         'flash' => ':name est archivée comme fermée. Merci !',
     ],
+    'pick' => [
+        'label' => 'Contact concerné par l’appel',
+        'company_only' => 'Pas de contact précis : seulement :company',
+        'go' => 'Afficher',
+        'several' => ':n contacts utilisent :email : choisissez-les un par un et enregistrez à chaque fois.',
+        'card' => 'ouvrir la fiche',
+    ],
 ];

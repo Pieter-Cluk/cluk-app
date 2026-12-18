@@ -64,4 +64,11 @@ return [
         'note' => 'Company closed for good.',
         'flash' => ':name is archived as closed. Thank you!',
     ],
+    'pick' => [
+        'label' => 'Contact you are calling about',
+        'company_only' => 'No specific contact: only :company',
+        'go' => 'Show',
+        'several' => ':n contacts use :email: pick each one in turn and save.',
+        'card' => 'open card',
+    ],
 ];
