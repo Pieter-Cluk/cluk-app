@@ -45,10 +45,13 @@ class DmarcReports
             $base = 'https://graph.microsoft.com/v1.0/users/'.rawurlencode($box);
             $url = $base.'/mailFolders/inbox/messages';
             $query = ['$filter' => 'receivedDateTime ge '.$since->copy()->utc()->format('Y-m-d\TH:i:s\Z'), '$orderby' => 'receivedDateTime asc',
-                '$top' => 50, '$select' => 'id,subject,receivedDateTime,hasAttachments'];
+                '$top' => 100, '$select' => 'id,subject,receivedDateTime,hasAttachments'];
             $last = $since;
-            for ($page = 0; $page < 6 && $url; $page++) {
-                $r = Http::withToken($token)->timeout(20)->get($url, $page === 0 ? $query : []);
+            $first = $url;
+            $page0 = false;
+            for ($page = 0; $page < 10 && $url; $page++) {
+                $r = Http::withToken($token)->timeout(20)->get($url, ($page === 0 || $page0) ? $query : []);
+                $page0 = false;
                 if (! $r->successful()) {
                     Log::warning('Reading DMARC reports failed', ['status' => $r->status()]);
                     break;
@@ -65,7 +68,13 @@ class DmarcReports
                         }
                     }
                 }
-                $url = $r->json('@odata.nextLink');
+                Cache::forever('dmarc.since', $last->toIso8601String()); // progress kept, also if the run is cut off
+                // Microsoft gives no next page for a filtered, sorted list: ask again from the last mail read.
+                $url = $r->json('@odata.nextLink') ?: (count($r->json('value', [])) >= 100 ? $first : null);
+                if ($url === $first) {
+                    $query['$filter'] = 'receivedDateTime ge '.$last->copy()->utc()->format('Y-m-d\\TH:i:s\\Z');
+                    $page0 = true;
+                }
             }
             Cache::forever('dmarc.since', $last->copy()->addSecond()->toIso8601String());
             Cache::put('dmarc.status', 'ok', 86400 * 2);
