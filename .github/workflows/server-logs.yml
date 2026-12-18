@@ -24,8 +24,6 @@ jobs:
           sshpass -e ssh -o ConnectTimeout=20 "$SSH_USER@$SSH_HOST" 'bash -s' > report.txt 2>&1 <<'REMOTE'
           W=$(readlink -f ~/webroots/by-route/app.cluk.live_)
           cd "$W/app" || exit 1
-          php artisan tinker --execute='echo "from=".config("mail.from.address")." name=".config("mail.from.name")." mailer=".config("mail.default").PHP_EOL; echo "no_access=".json_encode(Cache::get("bounces.no_access"))." since=".json_encode(Cache::get("bounces.since")).PHP_EOL; echo "blocks=".App\Models\EmailBlock::count()." active=".App\Models\EmailBlock::active()->count()." last=".App\Models\EmailBlock::max("bounced_at").PHP_EOL; echo "replyTo staff/sales? ".json_encode(config("cluk.requests_mailbox")).PHP_EOL; echo json_encode(App\Services\Equipment\Descriptions::progress()).PHP_EOL;' 2>&1 | tail -8
-          grep -h "bounce\|Bounce" storage/logs/laravel*.log 2>/dev/null | tail -3 | cut -c1-300
           exit 0
           echo "== clukie chats (last 8)"
           php artisan tinker --execute='foreach (App\Models\Website\Chat::latest("last_message_at")->take(8)->get() as $c) { echo "  #".$c->id." ".$c->status." msgs=".$c->messages()->count()." last=".substr((string) $c->last_message_at, 0, 16)." page=".$c->page.PHP_EOL; foreach ($c->messages()->latest("id")->take(4)->get()->reverse() as $m) { echo "     ".$m->role.": ".mb_substr(str_replace("\n", " ", (string) $m->body), 0, 70).(! empty($m->meta["failed"]) ? " [failed: ".$m->meta["failed"]."]" : "").PHP_EOL; } }' 2>&1 | tail -60
@@ -191,6 +189,7 @@ jobs:
           php "$F"; rm -f "$F"
           REMOTE
           echo "ssh exit: $?" >> report.txt
+          { echo "== DNS"; for n in _dmarc.cluk.live cluk.live selector1._domainkey.cluk.live selector2._domainkey.cluk.live default._domainkey.cluk.live; do echo "-- TXT $n"; dig +short TXT $n @1.1.1.1; done; echo "-- CNAME selector1"; dig +short CNAME selector1._domainkey.cluk.live @1.1.1.1; echo "-- CNAME selector2"; dig +short CNAME selector2._domainkey.cluk.live @1.1.1.1; echo "-- MX"; dig +short MX cluk.live @1.1.1.1; } > dns.txt 2>&1; cat dns.txt report.txt > r2 && mv r2 report.txt
 
       - name: Report
         if: always()
