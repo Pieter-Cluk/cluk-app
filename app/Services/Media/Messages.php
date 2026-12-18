@@ -433,4 +433,29 @@ class Messages
             'created_by_id' => $by?->id, 'sent_count' => 0,
         ]);
     }
+
+    /**
+     * Send a mailing once more to one (corrected) address, e.g. from the call sheet after a bounce. Returns
+     * whether it left. A blocked or invalid address gets nothing.
+     *
+     * @param  array{contact_id?: ?int, company_id?: ?int}  $who
+     */
+    public static function resend(Message $m, string $email, array $who = [], ?string $locale = null): bool
+    {
+        $email = mb_strtolower(trim($email));
+        if (! in_array($m->kind, Message::MAILED, true) || ! filter_var($email, FILTER_VALIDATE_EMAIL) || isset(Bounces::blocked()[$email])) {
+            return false;
+        }
+        $s = MessageSend::firstOrNew(['message_id' => $m->id, 'email' => $email]);
+        $s->fill(['contact_id' => $who['contact_id'] ?? $s->contact_id, 'company_id' => $who['company_id'] ?? $s->company_id,
+            'locale' => self::locale($locale), 'status' => 'queued', 'attempts' => 0, 'error' => null])->save();
+        $error = self::deliver($m, $s->fresh(['contact', 'member', 'company', 'customerAccount']));
+        $s->update($error === null ? ['status' => 'sent', 'sent_at' => now(), 'error' => null] : ['status' => 'failed', 'error' => $error, 'attempts' => 1]);
+        if ($error === null) {
+            $m->increment('sent_count');
+        }
+        AuditLog::record('messages.resent', $m, ['to' => $email, 'ok' => $error === null]);
+
+        return $error === null;
+    }
 }

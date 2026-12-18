@@ -268,6 +268,7 @@ return [
             'social_post_shown' => 'Post shown on the website',
             'social_post_hidden' => 'Post hidden from the website',
             'sales_call_sheet' => 'Customer called (call sheet)',
+            'messages_resent' => 'Mailing sent again to one address',
             'sales_task_done' => 'Commercial task done',
             'crm_owner_assigned' => 'Gave a company an account owner',
             'order_transport' => 'Transport changed on an order',

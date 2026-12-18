@@ -268,6 +268,7 @@ return [
             'social_post_shown' => 'Bericht getoond op de website',
             'social_post_hidden' => 'Bericht verborgen op de website',
             'sales_call_sheet' => 'Klant gebeld (belblad)',
+            'messages_resent' => 'Mailing opnieuw verstuurd naar één adres',
             'sales_task_done' => 'Commerciële taak gedaan',
             'crm_owner_assigned' => 'Bedrijf een accountverantwoordelijke gegeven',
             'order_transport' => 'Transport gewijzigd op een order',

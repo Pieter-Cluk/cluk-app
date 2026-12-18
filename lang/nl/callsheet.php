@@ -71,4 +71,13 @@ return [
         'several' => ':n contactpersonen gebruiken :email: kies ze één voor één en bewaar telkens.',
         'card' => 'fiche openen',
     ],
+    'resend' => [
+        'mailing' => '“:subject” opnieuw sturen naar het verbeterde adres',
+        'mailing_hint' => 'Vertrekt één keer, in de taal van de klant, zodra je bewaart.',
+        'done' => 'De mail is opnieuw verstuurd naar :email.',
+        'not_sent' => 'De mail is niet opnieuw verstuurd: er is nog geen nieuw, werkend adres.',
+        'document' => 'De mail die terugkwam: :what van :date.',
+        'document_hint' => 'Kijk na of het nog klopt en verstuur het dan opnieuw van daaruit.',
+        'open' => 'openen',
+    ],
 ];

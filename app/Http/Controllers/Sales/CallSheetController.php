@@ -75,6 +75,7 @@ class CallSheetController extends Controller
             'others' => $contacts->reject(fn ($o) => $o->id === $c?->id)->values(),
             'email' => (string) ($task->data['email'] ?? ''), 'cause' => (string) ($task->data['cause'] ?? 'other'),
             'lang' => $co?->language ?: ($c?->language ?: 'en'), 'blocked' => $this->block($task),
+            'bounced' => \App\Services\Mail\MailProblems::bouncedMail((string) ($task->data['email'] ?? '')),
         ]);
     }
 
@@ -112,6 +113,7 @@ class CallSheetController extends Controller
             'city' => ['nullable', 'string', 'max:120'],
             'language' => ['nullable', Rule::in($locales)],
             'fixed' => ['nullable', 'boolean'],
+            'resend' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
         $changes = [];
@@ -122,7 +124,8 @@ class CallSheetController extends Controller
                 $model->{$field} = $value;
             }
         };
-        DB::transaction(function () use ($data, $co, $c, $set, &$changes, $request, $task) {
+        $newContact = null;
+        DB::transaction(function () use ($data, $co, $c, $set, &$changes, $request, $task, &$newContact) {
             if ($c) {
                 if (($data['still'] ?? null) === 'no') {
                     if (! empty($data['new_first_name']) && $co) {
@@ -131,6 +134,7 @@ class CallSheetController extends Controller
                             'phone' => $data['new_phone'] ?? null, 'mobile' => $data['new_mobile'] ?? null]);
                         $co->contacts()->syncWithoutDetaching([$new->id => ['job_title' => $data['new_job_title'] ?? null]]);
                         $changes['new_contact'] = ['to' => $new->name.($new->email ? ' <'.$new->email.'>' : '')];
+                        $newContact = $new;
                     }
                     if (! empty($data['remove_old']) && $co) {
                         $co->contacts()->detach($c->id);
@@ -172,6 +176,24 @@ class CallSheetController extends Controller
                 $changes['unblocked'] = ['to' => $b->email];
             }
         });
+        // The mailing that bounced goes out again to the corrected address (once).
+        $resent = null;
+        $bounced = ! empty($data['resend']) ? \App\Services\Mail\MailProblems::bouncedMail((string) ($task->data['email'] ?? '')) : null;
+        if (($bounced['kind'] ?? null) === 'mailing') {
+            $to = match (true) {
+                $newContact !== null => $newContact,
+                $c !== null && ($data['still'] ?? 'yes') !== 'no' => Contact::find($c->id),
+                default => null,
+            };
+            $address = $to?->email ?? $co?->fresh()?->email;
+            $bad = mb_strtolower((string) ($task->data['email'] ?? ''));
+            $sameButFixed = $address && mb_strtolower($address) === $bad && ! empty($data['fixed']);
+            if ($address && (mb_strtolower($address) !== $bad || $sameButFixed)
+                && \App\Services\Media\Messages::resend($bounced['message'], $address, ['contact_id' => $to?->id, 'company_id' => $to ? null : $co?->id], $to?->language ?: $co?->language)) {
+                $resent = $address;
+                $changes['resent'] = ['to' => $address];
+            }
+        }
         AuditLog::record('sales.call_sheet', $co ?? $c, ['email' => $task->data['email'] ?? null, 'still' => $data['still'] ?? null, 'changes' => $changes], $request->user());
         CommercialTasks::refresh();
         $task = SalesTask::find($task->id); // gone when the contact was removed
@@ -180,7 +202,8 @@ class CallSheetController extends Controller
         }
 
         return redirect()->route('salestasks.index', ['kind' => 'mail'])
-            ->with('status', $changes ? __('callsheet.flash.saved', ['n' => count($changes)]) : __('callsheet.flash.nothing'));
+            ->with('status', ($changes ? __('callsheet.flash.saved', ['n' => count($changes)]) : __('callsheet.flash.nothing'))
+                .($resent ? ' '.__('callsheet.resend.done', ['email' => $resent]) : (! empty($data['resend']) && ($bounced['kind'] ?? null) === 'mailing' ? ' '.__('callsheet.resend.not_sent') : '')));
     }
 
     /**

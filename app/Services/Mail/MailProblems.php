@@ -231,4 +231,46 @@ class MailProblems
             'problems' => $problems,
         ];
     }
+
+    /** Sent documents that can be found back by the address they went to (the audit log keeps "to"). */
+    public const DOCUMENT_ACTIONS = ['quote.sent', 'psales.sent', 'psales.docs_sent', 'order.proforma_sent', 'warehouse.costs_sent', 'subhire.sent'];
+
+    /**
+     * The mail that came back: a mailing (can be sent again to the corrected address) or a document (quote,
+     * pro forma…: to be checked and sent again by hand). Null when it cannot be told.
+     *
+     * @return array{kind: string, subject: ?string, at: ?\Illuminate\Support\Carbon, message?: \App\Models\Media\Message, label?: string, url?: ?string}|null
+     */
+    public static function bouncedMail(string $email): ?array
+    {
+        $e = mb_strtolower(trim($email));
+        $b = EmailBlock::whereRaw('lower(email) = ?', [$e])->latest('id')->first();
+        if (! $b) {
+            return null;
+        }
+        $at = $b->bounced_at ?? $b->created_at;
+        // A mailing: the send to this address shortly before the bounce (or refused while sending).
+        $send = \App\Models\Media\MessageSend::with('message')->whereRaw('lower(email) = ?', [$e])
+            ->whereIn('status', ['sent', 'failed', 'blocked'])->where(fn ($q) => $q->whereNull('sent_at')->orWhereBetween('sent_at', [$at->copy()->subDays(4), $at->copy()->addMinutes(5)]))
+            ->when($b->message_id, fn ($q) => $q->orderByRaw('message_id = ? desc', [$b->message_id]))->latest('id')->first();
+        if ($send?->message && in_array($send->message->kind, \App\Models\Media\Message::MAILED, true)) {
+            return ['kind' => 'mailing', 'message' => $send->message, 'subject' => $send->message->text('subject', $send->locale) ?: $b->subject, 'at' => $send->sent_at ?? $at];
+        }
+        // A document: the last one sent to this address before the bounce.
+        $log = \App\Models\AuditLog::whereIn('action', self::DOCUMENT_ACTIONS)->whereBetween('created_at', [$at->copy()->subDays(7), $at->copy()->addMinutes(5)])
+            ->where('data', 'like', '%'.$e.'%')->latest('id')->first();
+        if ($log) {
+            $sub = $log->subject;
+            $url = match (true) {
+                $sub instanceof \App\Models\Sales\Quote => route('quotes.show', $sub),
+                $sub instanceof \App\Models\ProductSales\SalesQuote => route('psales.show', $sub),
+                default => null,
+            };
+            $code = $sub && method_exists($sub, 'code') ? $sub->code() : null;
+
+            return ['kind' => 'document', 'label' => \App\Support\AuditText::action($log).($code ? ' '.$code : ''), 'url' => $url, 'subject' => $b->subject, 'at' => $log->created_at];
+        }
+
+        return $b->subject ? ['kind' => 'unknown', 'subject' => $b->subject, 'at' => $at] : null;
+    }
 }
