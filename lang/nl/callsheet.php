@@ -64,4 +64,11 @@ return [
         'note' => 'Bedrijf definitief gesloten.',
         'flash' => ':name is gearchiveerd als gesloten. Bedankt!',
     ],
+    'pick' => [
+        'label' => 'Contactpersoon waarover je belt',
+        'company_only' => 'Geen specifieke contactpersoon: enkel :company',
+        'go' => 'Tonen',
+        'several' => ':n contactpersonen gebruiken :email: kies ze één voor één en bewaar telkens.',
+        'card' => 'fiche openen',
+    ],
 ];

@@ -6,6 +6,7 @@
     $cname = $c?->name;
     $address = $co ? trim(collect([$co->street, trim($co->postcode.' '.$co->city)])->filter()->implode(', ')) : '';
     $tel = fn (?string $n) => $n ? '<a href="tel:'.e(preg_replace('/[^0-9+]/', '', $n)).'">'.e($n).'</a>' : null;
+    $bad = fn ($o) => mb_strtolower((string) $o->email) === mb_strtolower($email);
 @endphp
 <x-layouts.app :title="__('callsheet.title')">
     <div class="pagehead">
@@ -19,9 +20,20 @@
 
     <section class="card stack-sm">
         <h2>{{ __('callsheet.who') }}</h2>
+        @if ($co && $contacts->isNotEmpty())
+            <form method="get" action="{{ route('salestasks.call', $task) }}" class="inline-form">
+                <label class="field"><span>{{ __('callsheet.pick.label') }}</span>
+                    <select name="contact" onchange="this.form.submit()">
+                        @foreach ($contacts as $o)<option value="{{ $o->id }}" @selected($o->id === $c?->id)>{{ $bad($o) ? '⚠ ' : '' }}{{ $o->name }}@if ($o->pivot?->job_title) · {{ $o->pivot->job_title }}@endif{{ $o->email ? ' · '.$o->email : '' }}</option>@endforeach
+                        <option value="0" @selected(! $c)>{{ __('callsheet.pick.company_only', ['company' => $co->name]) }}</option>
+                    </select></label>
+                <noscript><button class="btn" type="submit">{{ __('callsheet.pick.go') }}</button></noscript>
+            </form>
+            @if ($contacts->filter($bad)->count() > 1)<small class="muted">{{ __('callsheet.pick.several', ['n' => $contacts->filter($bad)->count(), 'email' => $email]) }}</small>@endif
+        @endif
         <div class="form-grid">
-            @if ($c)<div><small class="muted">{{ __('callsheet.contact') }}</small><br><b>{{ $cname }}</b>@if ($pivot?->job_title) <span class="muted">· {{ $pivot->job_title }}</span>@endif<br>{!! collect([$tel($c->mobile), $tel($c->phone)])->filter()->implode(' · ') ?: '<span class="muted">'.e(__('callsheet.no_phone')).'</span>' !!}</div>@endif
-            @if ($co)<div><small class="muted">{{ __('callsheet.company') }}</small><br><b>{{ $co->name }}</b><br>{!! $tel($co->phone) ?? '<span class="muted">'.e(__('callsheet.no_phone')).'</span>' !!}@if ($co->website) · <a href="{{ str_starts_with($co->website, 'http') ? $co->website : 'https://'.$co->website }}" target="_blank" rel="noopener">{{ $co->website }}</a>@endif</div>@endif
+            @if ($c)<div><small class="muted">{{ __('callsheet.contact') }}</small><br><b>{{ $cname }}</b>@if ($co) <a class="small" href="{{ route('companies.contacts.edit', [$co, $c]) }}" target="_blank" rel="noopener">{{ __('callsheet.pick.card') }} ↗</a>@endif @if ($pivot?->job_title) <span class="muted">· {{ $pivot->job_title }}</span>@endif<br>{!! collect([$tel($c->mobile), $tel($c->phone)])->filter()->implode(' · ') ?: '<span class="muted">'.e(__('callsheet.no_phone')).'</span>' !!}</div>@endif
+            @if ($co)<div><small class="muted">{{ __('callsheet.company') }}</small><br><b>{{ $co->name }}</b> <a class="small" href="{{ route('companies.show', $co) }}" target="_blank" rel="noopener">{{ __('callsheet.pick.card') }} ↗</a><br>{!! $tel($co->phone) ?? '<span class="muted">'.e(__('callsheet.no_phone')).'</span>' !!}@if ($co->website) · <a href="{{ str_starts_with($co->website, 'http') ? $co->website : 'https://'.$co->website }}" target="_blank" rel="noopener">{{ $co->website }}</a>@endif</div>@endif
             <div><small class="muted">{{ __('callsheet.problem') }}</small><br><b>{{ $email }}</b><br>{{ __('mailproblems.causes.'.$cause) }}@if (! empty($task->data['subject']))<br><small class="muted">“{{ \Illuminate\Support\Str::limit($task->data['subject'], 70) }}”</small>@endif</div>
         </div>
         @if ($others->isNotEmpty())<small class="muted">{{ __('callsheet.others') }}: @foreach ($others as $o){{ $o->name }}@if ($o->mobile || $o->phone) ({!! $tel($o->mobile ?: $o->phone) !!})@endif{{ $loop->last ? '' : ', ' }}@endforeach</small>@endif
@@ -30,6 +42,7 @@
 
     <form method="post" action="{{ route('salestasks.call.save', $task) }}" class="stack-sm mt" id="callsheet">
         @csrf
+        <input type="hidden" name="contact" value="{{ $c?->id ?? 0 }}">
         @if ($co)
             <section class="card stack-sm">
                 <h2>{{ __('callsheet.outcome.title') }}</h2>

@@ -64,4 +64,11 @@ return [
         'note' => 'Empresa cerrada definitivamente.',
         'flash' => ':name se ha archivado como cerrada. ¡Gracias!',
     ],
+    'pick' => [
+        'label' => 'Contacto por el que llamas',
+        'company_only' => 'Ningún contacto concreto: solo :company',
+        'go' => 'Mostrar',
+        'several' => ':n contactos usan :email: elígelos uno a uno y guarda cada vez.',
+        'card' => 'abrir ficha',
+    ],
 ];

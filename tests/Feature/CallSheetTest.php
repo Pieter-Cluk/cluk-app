@@ -111,4 +111,23 @@ class CallSheetTest extends TestCase
         $this->assertArrayNotHasKey('jo@demo-events.example', \App\Services\Media\Messages::everyone());
         $this->assertArrayNotHasKey('info@demo-events.example', \App\Services\Media\Messages::everyone());
     }
+
+    public function test_the_contact_can_be_picked_from_the_company(): void
+    {
+        // The general address bounced, but Jo uses it too: the call sheet picks Jo, and any other contact can be chosen.
+        $this->jo->update(['email' => 'info@demo-events.example']);
+        $an = Contact::create(['first_name' => 'An', 'last_name' => 'Wouters', 'email' => 'an@demo-events.example']);
+        $this->co->contacts()->attach($an->id);
+        Bounces::block('info@demo-events.example', '550 5.1.1 not found');
+        CommercialTasks::refresh();
+        $t = SalesTask::where('kind', 'mail')->whereNull('contact_id')->firstOrFail();
+        $this->actingAs($this->owner)->get(route('salestasks.call', $t))->assertOk()
+            ->assertSee('Werkt Jo Peeters nog bij Demo Events BV?')->assertSee('⚠ Jo Peeters', false)->assertSee(route('companies.contacts.edit', [$this->co, $this->jo]), false);
+        $this->actingAs($this->owner)->get(route('salestasks.call', [$t, 'contact' => $an->id]))->assertOk()->assertSee('Werkt An Wouters nog bij Demo Events BV?');
+
+        $this->actingAs($this->owner)->post(route('salestasks.call.save', $t), ['contact' => $this->jo->id, 'still' => 'yes', 'email' => 'jo@demo-events.example', 'co_email' => 'hello@demo-events.example'])->assertRedirect();
+        $this->assertSame('jo@demo-events.example', $this->jo->fresh()->email);
+        $this->assertSame('hello@demo-events.example', $this->co->fresh()->email);
+        $this->assertFalse(SalesTask::open()->where('kind', 'mail')->exists());
+    }
 }

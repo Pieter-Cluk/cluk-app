@@ -33,16 +33,46 @@ class CallSheetController extends Controller
         return EmailBlock::active()->whereRaw('lower(email) = ?', [mb_strtolower((string) ($task->data['email'] ?? ''))])->first();
     }
 
+    /**
+     * The contact the call is about: the one picked in the call sheet (?contact=), else the task's contact, else
+     * the contact at this company that uses the address that bounced.
+     */
+    private function contact(Request $request, SalesTask $task, $contacts): ?Contact
+    {
+        $pick = $request->input('contact', $request->query('contact'));
+        if ($pick === '0') {
+            return null;
+        }
+        if ($pick && ($c = $contacts->firstWhere('id', (int) $pick))) {
+            return $c;
+        }
+        if ($task->contact_id && ($c = $contacts->firstWhere('id', $task->contact_id))) {
+            return $c;
+        }
+        $bad = mb_strtolower((string) ($task->data['email'] ?? ''));
+
+        return $contacts->first(fn ($c) => mb_strtolower((string) $c->email) === $bad) ?? ($contacts->isEmpty() ? $task->contact : null);
+    }
+
+    private function contacts(SalesTask $task)
+    {
+        $bad = mb_strtolower((string) ($task->data['email'] ?? ''));
+
+        return $task->company
+            ? $task->company->contacts()->get()->sortBy(fn ($c) => [mb_strtolower((string) $c->email) === $bad ? 0 : 1, $c->pivot->is_main ? 0 : 1, $c->name])->values()
+            : collect($task->contact ? [$task->contact] : []);
+    }
+
     public function show(Request $request, SalesTask $task): View
     {
         $this->check($request, $task);
         $co = $task->company;
-        $c = $task->contact;
-        $pivot = $co && $c ? $co->contacts()->whereKey($c->id)->first()?->pivot : null;
-        $others = $co ? $co->contacts()->where('contacts.id', '!=', $c?->id ?? 0)->orderByDesc('company_contact.is_main')->get() : collect();
+        $contacts = $this->contacts($task);
+        $c = $this->contact($request, $task, $contacts);
 
         return view('sales.call', [
-            'task' => $task, 'co' => $co, 'c' => $c, 'pivot' => $pivot, 'others' => $others,
+            'task' => $task, 'co' => $co, 'c' => $c, 'pivot' => $c?->pivot, 'contacts' => $contacts,
+            'others' => $contacts->reject(fn ($o) => $o->id === $c?->id)->values(),
             'email' => (string) ($task->data['email'] ?? ''), 'cause' => (string) ($task->data['cause'] ?? 'other'),
             'lang' => $co?->language ?: ($c?->language ?: 'en'), 'blocked' => $this->block($task),
         ]);
@@ -52,7 +82,7 @@ class CallSheetController extends Controller
     {
         $this->check($request, $task);
         $co = $task->company;
-        $c = $task->contact;
+        $c = $this->contact($request, $task, $this->contacts($task));
         foreach (['email', 'co_email', 'new_email'] as $f) {
             if ($request->filled($f)) {
                 $request->merge([$f => mb_strtolower(trim((string) $request->input($f)))]);
